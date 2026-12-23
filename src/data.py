@@ -47,7 +47,7 @@ def images(n, size):
         shutil.rmtree(RAW / name)
 
 def read_audio(p):
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "s16le", "-af", "pan=mono|c0=c0", "-ar", "16000", "-"],
                        capture_output=True, check=True)
     return np.frombuffer(r.stdout, np.int16)
 
