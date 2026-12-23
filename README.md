@@ -25,7 +25,7 @@ python wm.py detect da_nhung.mp4 --key "khoa-bi-mat-dai"
 - Repo public thì dataset, model trong Release cũng public. Kiểm tra giấy phép dataset trước khi dùng thương mại.
 
 <!--REPORT-->
-## Báo cáo vòng 4 (2026-12-23 18:50 UTC)
+## Báo cáo vòng 5 (2026-12-23 19:49 UTC)
 Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.00, âm thanh 0.00 · đạt 5/7 mục tiêu
 BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
 
@@ -41,46 +41,46 @@ BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
 ### Chất lượng âm thanh
 | Chỉ số | Giá trị |
 |---|---|
-| SNR | 74.020 |
-| SI-SDR | 81.764 |
-| LSD | 0.004 |
+| SNR | 85.430 |
+| SI-SDR | 90.202 |
+| LSD | 0.002 |
 | PESQ | 4.644 |
 | STOI | 0.984 |
 
 ### Độ bền ảnh/khung video
 | Tấn công | Bit Accuracy | BER |
 |---|---|---|
-| Không tấn công | 50.3% | 49.7% |
-| JPEG/WebP | 50.4% | 49.6% |
-| H264/H265 | 50.2% | 49.8% |
-| Xoay+crop | 50.0% | 50.0% |
-| Phối cảnh | 50.1% | 49.9% |
-| Thu nhỏ | 50.4% | 49.6% |
-| Mờ | 50.4% | 49.6% |
-| Nhiễu | 50.3% | 49.7% |
-| Màu | 49.9% | 50.1% |
-| Che vùng | 50.7% | 49.3% |
-| Chụp màn hình (chuỗi) | 50.3% | 49.7% |
+| Không tấn công | 49.9% | 50.1% |
+| JPEG/WebP | 49.9% | 50.1% |
+| H264/H265 | 49.9% | 50.1% |
+| Xoay+crop | 49.9% | 50.1% |
+| Phối cảnh | 49.8% | 50.2% |
+| Thu nhỏ | 49.8% | 50.2% |
+| Mờ | 50.0% | 50.0% |
+| Nhiễu | 49.9% | 50.1% |
+| Màu | 49.7% | 50.3% |
+| Che vùng | 50.3% | 49.7% |
+| Chụp màn hình (chuỗi) | 50.0% | 50.0% |
 
 ### Độ bền âm thanh
 | Tấn công | Bit Accuracy | BER |
 |---|---|---|
-| Không tấn công | 50.8% | 49.2% |
-| MP3/AAC/Opus | 50.7% | 49.3% |
-| Nhiễu nền | 50.5% | 49.5% |
+| Không tấn công | 49.9% | 50.1% |
+| MP3/AAC/Opus | 50.2% | 49.8% |
+| Nhiễu nền | 50.3% | 49.7% |
 | Lọc + EQ | 50.4% | 49.6% |
-| Đổi tốc độ | 50.6% | 49.4% |
-| Lệch thời điểm | 50.6% | 49.4% |
-| Analog hole (giả lập) | 50.7% | 49.3% |
+| Đổi tốc độ | 49.9% | 50.1% |
+| Lệch thời điểm | 50.0% | 50.0% |
+| Analog hole (giả lập) | 49.9% | 50.1% |
 
 ### Kiểm tra giữ lại: ảnh (không dùng khi train)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 0.0% | 50.5% |
-| Tái tạo SD-VAE | 0.0% | 50.4% |
-| Tái tạo SD-VAE 2 lần | 0.0% | 50.5% |
-| Attacker tự học | 0.0% | 50.6% |
-| PGD hộp trắng (eps 4/255) | 0.0% | 46.2% |
+| Không tấn công | 0.0% | 52.0% |
+| Tái tạo SD-VAE | 0.0% | 51.7% |
+| Tái tạo SD-VAE 2 lần | 0.0% | 51.8% |
+| Attacker tự học | 0.0% | 51.9% |
+| PGD hộp trắng (eps 4/255) | 0.0% | 49.0% |
 
 Báo nhầm trên ảnh sạch: 0/9600 lượt (96 ảnh × 100 key).
 Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 0.0% thành công (càng thấp càng tốt).
@@ -88,10 +88,10 @@ Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 0.0% thành công (
 ### Kiểm tra giữ lại: âm thanh (đoạn 1 giây)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 0.0% | 46.5% |
-| Dựng lại pha (Griffin-Lim) | 0.0% | 46.4% |
-| Attacker tự học | 0.0% | 46.6% |
-| PGD hộp trắng (eps 0.002) | 0.0% | 46.1% |
+| Không tấn công | 0.0% | 51.1% |
+| Dựng lại pha (Griffin-Lim) | 0.0% | 51.1% |
+| Attacker tự học | 0.0% | 51.2% |
+| PGD hộp trắng (eps 0.002) | 0.0% | 41.5% |
 
 ### Bằng chứng
 | Trước | Sau | Sai khác ×20 |
