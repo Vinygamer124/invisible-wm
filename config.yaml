@@ -1,0 +1,25 @@
+nbits: 64                # 32 bit ID + 32 bit xác thực HMAC
+image:
+  size: 256
+  batch: 16              # tự hạ còn 8 trên CPU
+  lr: 3.0e-4
+  strength: 0.04         # biên độ nhúng tối đa
+  n_train: 10000
+audio:
+  sr: 16000
+  batch: 32
+  lr: 3.0e-4
+  alpha: 0.25            # biên độ chỉnh phổ tối đa
+  n_speech: 8000
+  n_other: 6000
+targets:                 # đạt đủ thì dừng
+  img_psnr: 42.0
+  img_ssim: 0.99
+  img_lpips: 0.01
+  img_acc_attacked: 0.95
+  aud_snr: 25.0
+  aud_pesq: 4.0
+  aud_acc_attacked: 0.95
+stop:
+  patience: 10           # số vòng không tiến bộ (sau khi tấn công đã tối đa) thì dừng
+  max_rounds: 150

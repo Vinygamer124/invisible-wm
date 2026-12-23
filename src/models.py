@@ -1,0 +1,92 @@
+import torch, torch.nn as nn, torch.nn.functional as F
+
+def block(i, o, s=1, d=1):
+    return nn.Sequential(nn.Conv2d(i, o, 3, s, d, d), nn.GroupNorm(8, o), nn.SiLU())
+
+class ImageEncoder(nn.Module):
+    def __init__(self, nbits=64, c=32, strength=0.04):
+        super().__init__()
+        self.strength = strength
+        self.msg = nn.Linear(nbits, 8 * 32 * 32)
+        self.d1 = block(3 + 8, c)
+        self.d2 = block(c, c * 2, 2)
+        self.d3 = block(c * 2, c * 4, 2)
+        self.mid = block(c * 4 + 8, c * 4)
+        self.u2 = block(c * 6, c * 2)
+        self.u1 = block(c * 3, c)
+        self.out = nn.Conv2d(c, 3, 3, 1, 1)
+
+    def forward(self, x, m):
+        msg = self.msg(m * 2 - 1).view(-1, 8, 32, 32)
+        up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
+        a = self.d1(torch.cat([x * 2 - 1, up(msg, x)], 1))
+        b = self.d2(a)
+        c = self.d3(b)
+        c = self.mid(torch.cat([c, up(msg, c)], 1))
+        b = self.u2(torch.cat([up(c, b), b], 1))
+        a = self.u1(torch.cat([up(b, a), a], 1))
+        # che giấu theo độ phức tạp cục bộ: vùng phẳng nhúng nhẹ, vùng chi tiết nhúng mạnh
+        g = x.mean(1, keepdim=True)
+        mu = F.avg_pool2d(g, 7, 1, 3, count_include_pad=False)
+        var = F.avg_pool2d(g * g, 7, 1, 3, count_include_pad=False) - mu * mu
+        jnd = 0.5 + torch.clamp(torch.sqrt(F.relu(var) + 1e-6) * 10, 0, 1)
+        return self.strength * torch.tanh(self.out(a)) * jnd  # residual
+
+class ImageDecoder(nn.Module):
+    def __init__(self, nbits=64, c=48):
+        super().__init__()
+        self.net = nn.Sequential(
+            block(3, c, 2), block(c, c), block(c, c * 2, 2), block(c * 2, c * 2),
+            block(c * 2, c * 3, 2), block(c * 3, c * 3), block(c * 3, c * 4, 2),
+            block(c * 4, c * 4, 2), nn.AvgPool2d(2))
+        self.head = nn.Sequential(nn.Flatten(), nn.Linear(c * 4 * 16, 512), nn.SiLU(), nn.Linear(512, nbits))
+
+    def forward(self, x):
+        return self.head(self.net(x * 2 - 1))
+
+def norm_spec(mag):
+    s = torch.log(mag + 1e-4)
+    return (s - s.mean((2, 3), keepdim=True)) / (s.std((2, 3), keepdim=True) + 1e-5)
+
+class AudioEncoder(nn.Module):
+    """vào: biên độ STFT (B,1,257,T) -> hệ số nhân phổ (B,1,257,T)"""
+    def __init__(self, nbits=64, c=32, alpha=0.25):
+        super().__init__()
+        self.alpha = alpha
+        self.msg = nn.Linear(nbits, 257)
+        self.net = nn.Sequential(block(2, c), block(c, c, d=2), block(c, c, d=4), block(c, c, d=8),
+                                 block(c, c), nn.Conv2d(c, 1, 3, 1, 1))
+        f = torch.arange(257) * 16000 / 512
+        band = ((f > 200) & (f < 5000)).float()  # dải sống sót qua loa -> micro
+        self.register_buffer("band", band.view(1, 1, -1, 1))
+
+    def forward(self, mag, m):
+        msg = self.msg(m * 2 - 1)[:, None, :, None].expand(-1, 1, -1, mag.shape[-1])
+        d = self.net(torch.cat([norm_spec(mag), msg], 1))
+        return 1 + self.alpha * torch.tanh(d) * self.band
+
+class AudioDecoder(nn.Module):
+    def __init__(self, nbits=64, c=48):
+        super().__init__()
+        self.net = nn.Sequential(
+            block(1, c), block(c, c, (2, 1)), block(c, c * 2, 2), block(c * 2, c * 2, (2, 1)),
+            block(c * 2, c * 3, 2), block(c * 3, c * 3, (2, 1)), block(c * 3, c * 3, (2, 1)))
+        self.head = nn.Sequential(nn.Linear(c * 3 * 5, 512), nn.SiLU(), nn.Linear(512, nbits))
+
+    def forward(self, mag):
+        h = self.net(norm_spec(mag)).mean(-1)  # trung bình theo thời gian
+        return self.head(h.flatten(1))
+
+class Attacker(nn.Module):
+    """Mạng tấn công tự học: tìm nhiễu (có giới hạn) làm bộ giải mã sai nhiều nhất."""
+    def __init__(self, ch=3, eps=0.03, one_d=False):
+        super().__init__()
+        C = nn.Conv1d if one_d else nn.Conv2d
+        k = 15 if one_d else 3
+        self.eps, self.one_d = eps, one_d
+        self.net = nn.Sequential(C(ch, 16, k, 1, k // 2), nn.SiLU(), C(16, 16, k, 1, k // 2),
+                                 nn.SiLU(), C(16, ch, k, 1, k // 2))
+
+    def forward(self, x, s=1.0):
+        n = self.net(x[:, None])[:, 0] if self.one_d else self.net(x)
+        return x + self.eps * s * torch.tanh(n)

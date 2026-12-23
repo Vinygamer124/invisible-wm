@@ -1,0 +1,15 @@
+numpy<2.3
+pyyaml
+pillow
+scipy
+soundfile
+matplotlib
+lpips
+pytorch-msssim
+DISTS-pytorch
+pesq
+pystoi
+diffusers
+onnx
+onnxruntime
+onnxconverter-common

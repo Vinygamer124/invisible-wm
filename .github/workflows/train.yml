@@ -1,0 +1,78 @@
+name: 2-train
+on:
+  workflow_dispatch:
+    inputs:
+      minutes: { description: "Phút train mỗi vòng (10-320)", default: "90" }
+      runner: { description: "ubuntu-latest hoặc self-hosted (GPU)", default: "ubuntu-latest" }
+      auto_continue: { description: "Tự chạy vòng tiếp", type: boolean, default: true }
+permissions: { contents: write, actions: write }
+concurrency: { group: train, cancel-in-progress: false }
+jobs:
+  train:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 360
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: which ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+      - name: Cài thư viện
+        run: |
+          if nvidia-smi >/dev/null 2>&1; then pip install torch torchvision; else
+            pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu; fi
+          pip install -r requirements.txt
+      - name: Khôi phục dữ liệu và checkpoint
+        run: |
+          gh release download data -p 'data.tar.part-*' -D /tmp/d --clobber
+          rm -rf data && cat /tmp/d/data.tar.part-* | tar -xf - && rm -rf /tmp/d
+          mkdir -p ckpt
+          if [ "$(python -c 'import json,os;print(json.load(open("state.json"))["round"] if os.path.exists("state.json") else 0)')" != "0" ]; then
+            gh release download checkpoint -D ckpt --clobber
+          fi
+      - name: Kiểm tra đã xong chưa
+        id: pre
+        run: echo "done=$(python -c 'from src.train import load_state;print(load_state()["done"])')" >> "$GITHUB_OUTPUT"
+      - name: Huấn luyện
+        if: steps.pre.outputs.done != 'True'
+        run: |
+          M=$(python -c "print(min(320,max(10,int('${{ inputs.minutes }}'))))")
+          python -m src.train --minutes "$M"
+      - name: Đánh giá + báo cáo
+        if: steps.pre.outputs.done != 'True'
+        run: python -m src.evaluate
+      - name: Lưu checkpoint
+        if: steps.pre.outputs.done != 'True'
+        run: |
+          gh release view checkpoint >/dev/null 2>&1 || gh release create checkpoint --title checkpoint --notes "Checkpoint" --latest=false
+          gh release upload checkpoint ckpt/last.pt ckpt/best.pt --clobber
+      - name: Xuất ONNX và phát hành
+        run: |
+          if [ "$(python -c 'from src.train import load_state;print(load_state()["done"])')" = "True" ]; then
+            python -m src.export
+            zip -j model.zip export/*
+            gh release view model >/dev/null 2>&1 || gh release create model --title "Watermark model" --notes "ONNX fp32/fp16/int8 + pth"
+            gh release upload model model.zip --clobber
+          fi
+      - name: Ghi README + trạng thái
+        env: { WF_PAT: "${{ secrets.WF_PAT }}" }
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add README.md state.json reports
+          git diff --cached --quiet || git commit -m "report: vòng train [skip ci]"
+          git pull --rebase && git push
+          # Tuỳ chọn: tự sửa giá trị mặc định trong workflow (cần PAT có quyền workflow)
+          if [ -n "$WF_PAT" ]; then
+            sed -i -E "s/(minutes: \{ description: [^}]*default: )\"[0-9]+\"/\1\"${{ inputs.minutes }}\"/" .github/workflows/train.yml
+            if ! git diff --quiet .github/workflows/train.yml; then
+              git commit -am "ci: cập nhật mặc định [skip ci]"
+              git -c http.https://github.com/.extraheader= push "https://x-access-token:${WF_PAT}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+            fi
+          fi
+      - name: Nối tiếp vòng sau
+        if: inputs.auto_continue
+        run: |
+          if [ "$(python -c 'from src.train import load_state;print(load_state()["done"])')" != "True" ]; then
+            gh workflow run train.yml --ref "$GITHUB_REF_NAME" -f minutes="${{ inputs.minutes }}" -f runner="${{ inputs.runner }}" -f auto_continue=true
+          fi

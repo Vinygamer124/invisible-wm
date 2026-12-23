@@ -1,0 +1,7 @@
+raw/
+data/
+ckpt/
+export/
+__pycache__/
+*.part-*
+model.zip

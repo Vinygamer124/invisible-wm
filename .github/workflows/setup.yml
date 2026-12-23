@@ -1,0 +1,28 @@
+name: 1-setup
+on:
+  workflow_dispatch:
+    inputs:
+      minutes: { description: "Phút train mỗi vòng (10-320)", default: "90" }
+      runner: { description: "ubuntu-latest hoặc self-hosted (GPU)", default: "ubuntu-latest" }
+permissions: { contents: write, actions: write }
+jobs:
+  setup:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: which ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+      - run: pip install numpy pyyaml pillow
+      - name: Tải và đóng gói dataset
+        run: |
+          python -m src.data
+          tar -cf - data | split -b 1900m - data.tar.part-
+      - name: Lưu vào Release
+        run: |
+          gh release view data >/dev/null 2>&1 || gh release create data --title data --notes "Dataset đã xử lý" --latest=false
+          gh release upload data data.tar.part-* --clobber
+      - name: Bắt đầu huấn luyện
+        run: gh workflow run train.yml --ref "$GITHUB_REF_NAME" -f minutes="${{ inputs.minutes }}" -f runner="${{ inputs.runner }}"
