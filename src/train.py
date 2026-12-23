@@ -4,6 +4,7 @@ import numpy as np, torch, torch.nn.functional as F
 from PIL import Image
 from pytorch_msssim import ms_ssim
 import lpips
+from .compat import trusted_load
 from .models import ImageEncoder, ImageDecoder, AudioEncoder, AudioDecoder, Attacker
 from .attacks import IMAGE_OPS, AudioBank, Bandit
 
@@ -147,7 +148,8 @@ def main():
                     "opt": {k: v.state_dict() for k, v in opt.items()}}, CKPT)
         STATE.write_text(json.dumps(state, indent=1))
     noise, rir = np.load("data/noise.npy"), np.load("data/rir.npy")
-    perc = lpips.LPIPS(net="alex").to(dev).eval().requires_grad_(False)
+    with trusted_load():
+        perc = lpips.LPIPS(net="alex").to(dev).eval().requires_grad_(False)
     half = args.minutes * 30
     run_phase("img", half, cfg, m, opt, state["img"], Images(), dev, perc, save)
     run_phase("aud", half, cfg, m, opt, state["aud"], Audio(), dev, AudioBank(noise, rir), save)

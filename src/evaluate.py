@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from PIL import Image
 from pytorch_msssim import ssim, ms_ssim
 import lpips
+from .compat import trusted_load
 from DISTS_pytorch import DISTS
 from pesq import pesq
 from pystoi import stoi
@@ -32,7 +33,8 @@ def main():
 
     # ----- ảnh -----
     data = Images(val=True)
-    lp, di = lpips.LPIPS(net="alex").to(dev), DISTS().to(dev)
+    with trusted_load():
+        lp, di = lpips.LPIPS(net="alex").to(dev), DISTS().to(dev)
     names = {"Không tấn công": lambda x: x, "JPEG/WebP": lambda x: A._codec_img(x, .7),
              "H264/H265": lambda x: A._codec_video(x, .7), "Xoay+crop": lambda x: A._warp(x, .5),
              "Phối cảnh": lambda x: A._warp(x, .5, True), "Thu nhỏ": lambda x: A._resize(x, .8),
