@@ -1,13 +1,13 @@
 {
- "round": 3,
+ "round": 4,
  "done": false,
  "reason": "",
- "best": 2.9994705002029223,
+ "best": 3.0090099516369047,
  "stale": 0,
  "img": {
   "s": 0.0,
   "wq": 0.1,
-  "step": 898,
+  "step": 1203,
   "bandit": {
    "rotate_crop": 0.25,
    "perspective": 0.25,
@@ -32,7 +32,7 @@
  "aud": {
   "s": 0.0,
   "wq": 0.1,
-  "step": 984,
+  "step": 1337,
   "bandit": {
    "gain": 0.25,
    "noise": 0.25,
