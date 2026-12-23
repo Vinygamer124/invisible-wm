@@ -1,0 +1,54 @@
+{
+ "round": 1,
+ "done": false,
+ "reason": "",
+ "best": 2.9994705002029223,
+ "stale": 0,
+ "img": {
+  "s": 0.0,
+  "wq": 0.14580000000000004,
+  "step": 331,
+  "bandit": {
+   "rotate_crop": 0.25,
+   "perspective": 0.25,
+   "blur": 0.25,
+   "resize": 0.25,
+   "noise": 0.25,
+   "color": 0.25,
+   "erase": 0.25,
+   "moire": 0.25,
+   "flip": 0.25,
+   "median_sharp": 0.25,
+   "jpeg_webp": 0.25,
+   "h264_h265": 0.25,
+   "regen": 0.25,
+   "denoise": 0.25,
+   "crop": 0.25,
+   "mix": 0.25,
+   "posterize": 0.25,
+   "learned": 0.25
+  }
+ },
+ "aud": {
+  "s": 0.0,
+  "wq": 0.14580000000000004,
+  "step": 364,
+  "bandit": {
+   "gain": 0.25,
+   "noise": 0.25,
+   "room": 0.25,
+   "filter": 0.25,
+   "stretch": 0.25,
+   "resample": 0.25,
+   "shift": 0.25,
+   "clip": 0.25,
+   "quantize": 0.25,
+   "codec": 0.25,
+   "gate": 0.25,
+   "speed": 0.25,
+   "mask": 0.25,
+   "echo": 0.25,
+   "learned": 0.25
+  }
+ }
+}
