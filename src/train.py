@@ -94,7 +94,11 @@ def run_phase(kind, seconds, cfg, m, opt, st, data, dev, extra, save):
         z, used = bandit.apply(y, st["s"], atk)
         logits = dec(z.clamp(0, 1) if kind == "img" else stft(z).abs()[:, None])
         bce = F.binary_cross_entropy_with_logits(logits, msg)
-        loss = bce * 5 + q * st["wq"]
+        # khởi động: bỏ hẳn loss chất lượng cho tới khi giải mã đọc được tin
+        # warm: tăng dần loss chất lượng qua 2000 bước để encoder không tụt về 0
+        if st.get("warm"):
+            st["ramp"] = min(1.0, st.get("ramp", 0.0) + 1 / 2000)
+        loss = bce * 5 + q * st["wq"] * st.get("ramp", 0.0)
         main_opt.zero_grad(set_to_none=True); atk_opt.zero_grad(set_to_none=True)
         if not torch.isfinite(loss):
             for g in main_opt.param_groups:
@@ -118,7 +122,10 @@ def run_phase(kind, seconds, cfg, m, opt, st, data, dev, extra, save):
         st["step"] += 1
         if len(hist) >= 5:
             c, a, k = map(np.mean, zip(*hist))
-            adapt(st, c, a, k >= 0.5)
+            if c > 0.9:
+                st["warm"] = True
+            if st.get("warm"):
+                adapt(st, c, a, k >= 0.5)
             print(f"{kind} step={st['step']} clean={c:.3f} attacked={a:.3f} strength={st['s']:.2f} wq={st['wq']:.2f}", flush=True)
             hist = []
         if time.time() - last_save > 600:
