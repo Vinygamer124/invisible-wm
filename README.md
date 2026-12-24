@@ -25,5 +25,86 @@ python wm.py detect da_nhung.mp4 --key "khoa-bi-mat-dai"
 - Repo public thì dataset, model trong Release cũng public. Kiểm tra giấy phép dataset trước khi dùng thương mại.
 
 <!--REPORT-->
-_Chưa có báo cáo. Sẽ tự cập nhật sau vòng train đầu tiên._
+## Báo cáo vòng 1 (2026-12-24 00:23 UTC)
+Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.00, âm thanh 0.00 · đạt 1/7 mục tiêu
+BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
+
+### Chất lượng ảnh
+| Chỉ số | Giá trị |
+|---|---|
+| PSNR | 29.1546 |
+| SSIM | 0.9491 |
+| MS-SSIM | 0.9448 |
+| LPIPS | 0.1406 |
+| DISTS | 0.1796 |
+
+### Chất lượng âm thanh
+| Chỉ số | Giá trị |
+|---|---|
+| SNR | 15.009 |
+| SI-SDR | 15.959 |
+| LSD | 1.575 |
+| PESQ | 4.550 |
+| STOI | 0.977 |
+
+### Độ bền ảnh/khung video
+| Tấn công | Bit Accuracy | BER |
+|---|---|---|
+| Không tấn công | 88.0% | 12.0% |
+| JPEG/WebP | 87.6% | 12.4% |
+| H264/H265 | 86.3% | 13.7% |
+| Xoay+crop | 66.0% | 34.0% |
+| Phối cảnh | 66.3% | 33.7% |
+| Thu nhỏ | 88.0% | 12.0% |
+| Mờ | 87.9% | 12.1% |
+| Nhiễu | 87.9% | 12.1% |
+| Màu | 87.2% | 12.8% |
+| Che vùng | 85.1% | 14.9% |
+| Chụp màn hình (chuỗi) | 77.5% | 22.5% |
+
+### Độ bền âm thanh
+| Tấn công | Bit Accuracy | BER |
+|---|---|---|
+| Không tấn công | 65.5% | 34.5% |
+| MP3/AAC/Opus | 64.0% | 36.0% |
+| Nhiễu nền | 63.8% | 36.2% |
+| Lọc + EQ | 61.3% | 38.7% |
+| Đổi tốc độ | 64.6% | 35.4% |
+| Lệch thời điểm | 65.3% | 34.7% |
+| Analog hole (giả lập) | 60.2% | 39.8% |
+
+### Kiểm tra giữ lại: ảnh (không dùng khi train)
+| Tấn công | Đọc đúng ID | Bit Accuracy |
+|---|---|---|
+| Không tấn công | 0.0% | 87.5% |
+| Tái tạo SD-VAE | 0.0% | 86.9% |
+| Tái tạo SD-VAE 2 lần | 0.0% | 86.5% |
+| Attacker tự học | 0.0% | 87.6% |
+| PGD hộp trắng (eps 4/255) | 0.0% | 63.9% |
+
+Báo nhầm trên ảnh sạch: 0/9600 lượt (96 ảnh × 100 key).
+Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 0.0% thành công (càng thấp càng tốt).
+
+### Kiểm tra giữ lại: âm thanh (đoạn 1 giây)
+| Tấn công | Đọc đúng ID | Bit Accuracy |
+|---|---|---|
+| Không tấn công | 0.0% | 59.7% |
+| Dựng lại pha (Griffin-Lim) | 0.0% | 59.6% |
+| Attacker tự học | 0.0% | 59.6% |
+| PGD hộp trắng (eps 0.002) | 0.0% | 45.3% |
+
+### Bằng chứng
+| Trước | Sau | Sai khác ×20 |
+|---|---|---|
+| ![](reports/img0_before.png) | ![](reports/img0_after.png) | ![](reports/img0_diff_x20.png) |
+| ![](reports/img1_before.png) | ![](reports/img1_after.png) | ![](reports/img1_diff_x20.png) |
+| ![](reports/img2_before.png) | ![](reports/img2_after.png) | ![](reports/img2_diff_x20.png) |
+
+Phóng to 6 lần (trái: gốc, phải: đã nhúng)
+
+![](reports/img0_zoom.png)
+
+![](reports/spectrogram.png)
+
+[Audio trước](reports/audio_before.wav) · [Audio sau](reports/audio_after.wav) · [Video trước](reports/video_before.mp4) · [Video sau](reports/video_after.mp4) · [Video + âm thanh đã nhúng](reports/video_av_after.mp4)
 <!--/REPORT-->
