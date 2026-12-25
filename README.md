@@ -44,96 +44,96 @@ Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 <!--/SHOWCASE-->
 
 <!--REPORT-->
-## Báo cáo vòng 10 (2026-12-25 19:41 UTC)
-Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.35, âm thanh 0.00 · đạt 3/7 mục tiêu
+## Báo cáo vòng 11 (2026-12-25 21:23 UTC)
+Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.35, âm thanh 0.00 · đạt 4/7 mục tiêu
 BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
 
 ### Chất lượng ảnh
 | Chỉ số | Giá trị |
 |---|---|
-| PSNR | 43.9673 |
-| SSIM | 0.9960 |
-| MS-SSIM | 0.9962 |
-| LPIPS | 0.0163 |
-| DISTS | 0.0400 |
-| Dồn cục (ô mạnh nhất / TB) | 1.9596 |
+| PSNR | 44.3122 |
+| SSIM | 0.9952 |
+| MS-SSIM | 0.9955 |
+| LPIPS | 0.0188 |
+| DISTS | 0.0425 |
+| Dồn cục (ô mạnh nhất / TB) | 2.0068 |
 
 ### Chất lượng âm thanh
 | Chỉ số | Giá trị |
 |---|---|
-| SNR | 24.951 |
-| SI-SDR | 25.026 |
-| LSD | 1.156 |
-| PESQ | 4.603 |
+| SNR | 25.570 |
+| SI-SDR | 25.629 |
+| LSD | 1.089 |
+| PESQ | 4.602 |
 | STOI | 0.996 |
 
 ### Trước / sau (mốc vòng 6, cùng ảnh, cùng seed)
 | Chỉ số | Trước | Sau |
 |---|---|---|
-| PSNR | 43.6041 | 43.9679 |
-| SSIM | 0.9977 | 0.9960 |
-| LPIPS | 0.0126 | 0.0161 |
+| PSNR | 43.6041 | 44.3185 |
+| SSIM | 0.9977 | 0.9952 |
+| LPIPS | 0.0126 | 0.0187 |
 
 | Tấn công | Bit acc trước | Bit acc sau | Bit acc (chọn hướng) sau | Đọc đúng ID trước | Đọc đúng ID sau |
 |---|---|---|---|---|---|
-| Không tấn công | 96.7% | 95.8% | 95.8% | 76.0% | 69.8% |
-| JPEG/WebP | 90.5% | 86.7% | 86.0% | 20.8% | 16.7% |
-| H264/H265 | 79.1% | 72.4% | 65.7% | 3.1% | 0.0% |
-| Xoay+crop | 58.1% | 60.2% | 53.5% | 0.0% | 0.0% |
-| Phối cảnh | 59.5% | 60.8% | 54.6% | 0.0% | 0.0% |
-| Thu nhỏ | 96.8% | 96.0% | 96.0% | 74.0% | 70.8% |
-| Mờ | 96.2% | 95.5% | 95.5% | 70.8% | 67.7% |
-| Nhiễu | 94.5% | 92.4% | 92.4% | 49.0% | 32.3% |
-| Màu | 94.1% | 92.8% | 92.2% | 52.1% | 52.1% |
-| Che vùng | 94.8% | 93.9% | 93.9% | 56.2% | 51.0% |
-| Chụp màn hình (chuỗi) | 68.5% | 69.6% | 60.4% | 0.0% | 0.0% |
-| motion_blur *(mới)* | 96.0% | 95.1% | 95.1% | 62.5% | 63.5% |
-| lens *(mới)* | 72.2% | 74.3% | 65.6% | 12.5% | 12.5% |
-| rot90 *(mới)* | 51.1% | 50.0% | 95.8% | 76.0% | 69.8% |
-| vflip *(mới)* | 51.5% | 51.5% | 95.8% | 76.0% | 69.8% |
-| gray *(mới)* | 95.0% | 94.6% | 94.6% | 55.2% | 55.2% |
-| hue *(mới)* | 60.8% | 62.8% | 61.9% | 2.1% | 2.1% |
-| channel_swap *(mới)* | 52.4% | 57.3% | 58.3% | 10.4% | 11.5% |
-| small_crop *(mới)* | 57.1% | 56.0% | 53.5% | 0.0% | 0.0% |
-| overlay *(mới)* | 75.7% | 82.2% | 82.0% | 2.1% | 4.2% |
-| collage *(mới)* | 96.3% | 95.6% | 95.6% | 68.8% | 64.6% |
-| salt_pepper *(mới)* | 96.5% | 95.5% | 95.5% | 72.9% | 64.6% |
-| vignette *(mới)* | 96.5% | 95.8% | 95.8% | 72.9% | 69.8% |
-| upscale_sharpen *(mới)* | 96.7% | 95.7% | 95.7% | 75.0% | 69.8% |
-| Nghiêng 3D (dọc/ngang) *(mới)* | 62.5% | 65.4% | 56.8% | 0.0% | 0.0% |
+| Không tấn công | 96.7% | 92.0% | 92.0% | 76.0% | 28.1% |
+| JPEG/WebP | 90.5% | 84.4% | 83.3% | 20.8% | 9.4% |
+| H264/H265 | 79.1% | 67.6% | 60.9% | 3.1% | 2.1% |
+| Xoay+crop | 58.1% | 58.8% | 51.5% | 0.0% | 0.0% |
+| Phối cảnh | 59.5% | 59.9% | 53.3% | 0.0% | 1.0% |
+| Thu nhỏ | 96.8% | 91.8% | 91.8% | 74.0% | 28.1% |
+| Mờ | 96.2% | 91.8% | 91.8% | 70.8% | 29.2% |
+| Nhiễu | 94.5% | 88.0% | 88.0% | 49.0% | 9.4% |
+| Màu | 94.1% | 88.9% | 88.3% | 52.1% | 19.8% |
+| Che vùng | 94.8% | 89.9% | 89.5% | 56.2% | 16.7% |
+| Chụp màn hình (chuỗi) | 68.5% | 67.4% | 59.1% | 0.0% | 1.0% |
+| motion_blur *(mới)* | 96.0% | 92.2% | 92.2% | 62.5% | 28.1% |
+| lens *(mới)* | 72.2% | 70.5% | 63.8% | 12.5% | 5.2% |
+| rot90 *(mới)* | 51.1% | 48.8% | 92.0% | 76.0% | 28.1% |
+| vflip *(mới)* | 51.5% | 48.2% | 92.0% | 76.0% | 28.1% |
+| gray *(mới)* | 95.0% | 91.2% | 91.2% | 55.2% | 31.2% |
+| hue *(mới)* | 60.8% | 60.5% | 60.3% | 2.1% | 1.0% |
+| channel_swap *(mới)* | 52.4% | 56.0% | 55.7% | 10.4% | 4.2% |
+| small_crop *(mới)* | 57.1% | 54.1% | 52.9% | 0.0% | 0.0% |
+| overlay *(mới)* | 75.7% | 78.3% | 77.8% | 2.1% | 0.0% |
+| collage *(mới)* | 96.3% | 91.6% | 91.6% | 68.8% | 24.0% |
+| salt_pepper *(mới)* | 96.5% | 91.6% | 91.6% | 72.9% | 24.0% |
+| vignette *(mới)* | 96.5% | 92.0% | 92.0% | 72.9% | 25.0% |
+| upscale_sharpen *(mới)* | 96.7% | 91.8% | 91.8% | 75.0% | 26.0% |
+| Nghiêng 3D (dọc/ngang) *(mới)* | 62.5% | 64.7% | 56.0% | 0.0% | 0.0% |
 
-Không cập nhật best.pt: tụt quá ngưỡng ở H264/H265.
+Không cập nhật best.pt: tụt quá ngưỡng ở JPEG/WebP, H264/H265, Nhiễu, lens, rot90, vflip.
 
 ### Độ bền âm thanh
 | Tấn công | Bit Accuracy | BER |
 |---|---|---|
-| Không tấn công | 93.3% | 6.7% |
-| MP3/AAC/Opus | 91.9% | 8.1% |
-| Nhiễu nền | 88.6% | 11.4% |
-| Lọc + EQ | 92.8% | 7.2% |
-| Đổi tốc độ | 88.9% | 11.1% |
-| Lệch thời điểm | 92.9% | 7.1% |
-| Analog hole (giả lập) | 68.8% | 31.2% |
+| Không tấn công | 93.5% | 6.5% |
+| MP3/AAC/Opus | 92.1% | 7.9% |
+| Nhiễu nền | 88.4% | 11.6% |
+| Lọc + EQ | 93.5% | 6.5% |
+| Đổi tốc độ | 89.0% | 11.0% |
+| Lệch thời điểm | 93.2% | 6.8% |
+| Analog hole (giả lập) | 68.4% | 31.6% |
 
 ### Kiểm tra giữ lại: ảnh (không dùng khi train)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 69.8% | 95.8% |
-| Tái tạo SD-VAE | 1.0% | 72.2% |
-| Tái tạo SD-VAE 2 lần | 0.0% | 71.1% |
-| Attacker tự học | 6.2% | 88.9% |
-| PGD hộp trắng (eps 4/255) | 0.0% | 19.5% |
+| Không tấn công | 28.1% | 92.0% |
+| Tái tạo SD-VAE | 0.0% | 68.3% |
+| Tái tạo SD-VAE 2 lần | 0.0% | 66.4% |
+| Attacker tự học | 0.0% | 82.3% |
+| PGD hộp trắng (eps 4/255) | 0.0% | 23.1% |
 
 Báo nhầm trên ảnh sạch: 0/9600 lượt (96 ảnh × 100 key).
-Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 42.0% thành công (càng thấp càng tốt).
+Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 11.4% thành công (càng thấp càng tốt).
 
 ### Kiểm tra giữ lại: âm thanh (đoạn 1 giây)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 87.5% | 95.9% |
-| Dựng lại pha (Griffin-Lim) | 84.4% | 95.7% |
-| Attacker tự học | 89.1% | 95.9% |
-| PGD hộp trắng (eps 0.002) | 0.0% | 30.1% |
+| Không tấn công | 79.7% | 95.8% |
+| Dựng lại pha (Griffin-Lim) | 67.2% | 95.0% |
+| Attacker tự học | 84.4% | 95.8% |
+| PGD hộp trắng (eps 0.002) | 0.0% | 29.7% |
 
 ### Bằng chứng
 | Trước | Sau | Sai khác ×20 |
