@@ -36,6 +36,13 @@ Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 - Key bảo vệ nội dung payload và việc xác thực; ai có model vẫn có thể cố xoá thuỷ vân. Giữ model riêng tư nếu cần chống xoá.
 - Repo public thì dataset, model trong Release cũng public. Kiểm tra giấy phép dataset trước khi dùng thương mại.
 
+<!--SHOWCASE-->
+## Showcase
+[![Showcase](https://github.com/Vinygamer124/invisible-wm/blob/media/preview.gif?raw=true&t=1798168922)](https://github.com/Vinygamer124/invisible-wm/releases/download/showcase/showcase.mp4)
+
+▶ Bấm vào ảnh để tải video đầy đủ có âm thanh.
+<!--/SHOWCASE-->
+
 <!--REPORT-->
 ## Báo cáo vòng 1 (2026-12-25 02:44 UTC)
 Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.00, âm thanh 0.00 · đạt 4/7 mục tiêu
