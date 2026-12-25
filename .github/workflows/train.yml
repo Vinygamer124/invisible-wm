@@ -50,6 +50,10 @@ jobs:
         run: |
           gh release view checkpoint >/dev/null 2>&1 || gh release create checkpoint --title checkpoint --notes "Checkpoint" --latest=false
           gh release upload checkpoint ckpt/last.pt ckpt/best.pt --clobber
+      - name: Dựng video showcase (chạy riêng, không làm chậm train)
+        if: steps.pre.outputs.done != 'True'
+        continue-on-error: true
+        run: gh workflow run showcase.yml --ref "$GITHUB_REF_NAME"
       - name: Xuất ONNX và phát hành
         run: |
           if [ "$(python -c 'from src.train import load_state;print(load_state()["done"])')" = "True" ]; then

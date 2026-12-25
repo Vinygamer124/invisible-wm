@@ -4,6 +4,7 @@ on:
     inputs:
       strength: { description: "Hệ số nhúng 0.25..3", default: "1.0" }
 permissions: { contents: write }
+concurrency: { group: showcase, cancel-in-progress: false }
 jobs:
   showcase:
     runs-on: ubuntu-latest
@@ -30,7 +31,11 @@ jobs:
         run: python -m src.showcase --key "$WM_KEY" --strength "${{ inputs.strength }}"
       - uses: actions/upload-artifact@v4
         with: { name: showcase, path: showcase/showcase.mp4 }
-      - name: Đăng lên Release
+      - name: Đăng video và cập nhật README
         run: |
-          gh release view showcase >/dev/null 2>&1 || gh release create showcase --title Showcase --notes "Video giới thiệu" --latest=false
-          gh release upload showcase showcase/showcase.mp4 --clobber
+          bash showcase/publish.sh
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add README.md
+          git diff --cached --quiet || git commit -m "showcase [skip ci]"
+          git pull --rebase && git push

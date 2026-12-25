@@ -5,3 +5,4 @@ export/
 __pycache__/
 *.part-*
 model.zip
+showcase/showcase.mp4

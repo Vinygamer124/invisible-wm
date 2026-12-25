@@ -20,7 +20,7 @@ python -m tests.smoke     # thử nhanh các hàm tấn công (cần torch + ffm
 ```
 
 ## Video showcase
-Actions → **3-showcase** → Run workflow (cần đã train ít nhất một vòng). Video 1080p nằm ở Release `showcase`.
+Tự chạy sau mỗi vòng train (hoặc Actions → **3-showcase** → Run workflow). Video 1080p nằm ở Release `showcase`.
 Chép ảnh, video, âm thanh của bạn vào `showcase/media/` để video đẹp hơn (`music.mp3` để thay nhạc nền).
 Kết quả đọc được/không đọc được trong video là kết quả đọc thật.
 
