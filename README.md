@@ -38,7 +38,7 @@ Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 
 <!--SHOWCASE-->
 ## Showcase
-[![Showcase](https://github.com/Vinygamer124/invisible-wm/blob/media/preview.gif?raw=true&t=1798168922)](https://github.com/Vinygamer124/invisible-wm/releases/download/showcase/showcase.mp4)
+[![Showcase](https://github.com/Vinygamer124/invisible-wm/blob/media/preview.gif?raw=true&t=1798175719)](https://github.com/Vinygamer124/invisible-wm/releases/download/showcase/showcase.mp4)
 
 ▶ Bấm vào ảnh để tải video đầy đủ có âm thanh.
 <!--/SHOWCASE-->
