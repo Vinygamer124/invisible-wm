@@ -1,5 +1,5 @@
 {
- "round": 1,
+ "round": 2,
  "done": false,
  "reason": "",
  "best": 2.5715946806285634,
@@ -7,8 +7,8 @@
  "version": 2,
  "img": {
   "s": 0.0,
-  "wq": 0.2,
-  "step": 634,
+  "wq": 0.21600000000000003,
+  "step": 1916,
   "bandit": {
    "rotate_crop": 0.25,
    "perspective": 0.25,
@@ -33,12 +33,14 @@
   "stage": -1,
   "op_s": {},
   "ref": {},
-  "forge": 0.0
+  "forge": 0.0,
+  "warm": true,
+  "ramp": 0.047500000000000035
  },
  "aud": {
   "s": 0.0,
   "wq": 0.2,
-  "step": 716,
+  "step": 2143,
   "bandit": {
    "gain": 0.25,
    "noise": 0.25,
