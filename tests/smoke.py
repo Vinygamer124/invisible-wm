@@ -33,6 +33,7 @@ def main():
     # ma trận hình học (dùng để dạy bộ nắn ảnh) phải đúng chiều
     mid = lambda a: a[..., 80:176, 80:176]
     for name, f in (("xoay", lambda x: A._warp(x, .5, ret=True)), ("phối cảnh", lambda x: A._warp(x, .5, True, ret=True)),
+                    ("nghiêng 3D", lambda x: A._tilt3d(x, .6, ret=True)),
                     ("crop", lambda x: A.IMAGE_OPS["crop"](x, .8, ret=True))):
         y, T = f(base)
         e_crop = (mid(warp(base, T)) - mid(y)).abs().mean().item()

@@ -40,12 +40,13 @@ def measure(m, data, dev, n=96):
             "attacks": bench.run(m["id"], imgs, bits, {**bench.CORE, **bench.NEW})}
 
 def compare_table(before, after):
-    md = ["### Trước / sau (cùng ảnh, cùng seed)", "| Chỉ số | Trước | Sau |", "|---|---|---|"]
-    md += [f"| {k} | {before['quality'][k] if before else float('nan'):.4f} | {v:.4f} |" for k, v in after["quality"].items()]
+    title = f"mốc vòng {before['round']}" if before and "round" in before else "mốc đầu"
+    md = [f"### Trước / sau ({title}, cùng ảnh, cùng seed)", "| Chỉ số | Trước | Sau |", "|---|---|---|"]
+    md += [f"| {k} | {format(before['quality'][k], '.4f') if before else '—'} | {v:.4f} |" for k, v in after["quality"].items()]
     md += ["", "| Tấn công | Bit acc trước | Bit acc sau | Bit acc (chọn hướng) sau | Đọc đúng ID trước | Đọc đúng ID sau |", "|---|---|---|---|---|---|"]
     for k, v in after["attacks"].items():
         b = before["attacks"].get(k) if before else None
-        pct = lambda d, key: f"{d[key]:.1%}" if d else "chưa đo"
+        pct = lambda d, key: f"{d[key]:.1%}" if d else "—"
         md.append(f"| {k}{' *(mới)*' if k in bench.NEW else ''} | {pct(b, 'bit')} | {v['bit']:.1%} | {v['bit_tta']:.1%} | {pct(b, 'id')} | {v['id']:.1%} |")
     return md
 
@@ -58,13 +59,15 @@ def baseline():
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     m = build(cfg, dev)
     ck = torch.load(CKPT, map_location=dev, weights_only=False)
-    if "mix" in ck["models"]["ie"]:
-        return  # đã train bằng bản mới, không còn là "trước"
+    legacy = "mix" not in ck["models"]["ie"]  # checkpoint bản cũ thì đo theo cách cũ
     load_models(m, ck["models"])
     for v in m.values(): v.eval()
-    m["ie"].legacy = True
+    m["ie"].legacy = legacy
+    save_base(measure(m, Images(val=True), dev), load_state()["round"])
+
+def save_base(res, rnd):
     R.mkdir(exist_ok=True)
-    BASE.write_text(json.dumps(measure(m, Images(val=True), dev), indent=1, ensure_ascii=False), encoding="utf-8")
+    BASE.write_text(json.dumps({**res, "round": rnd}, indent=1, ensure_ascii=False), encoding="utf-8")
 
 @torch.no_grad()
 def main():
@@ -82,7 +85,7 @@ def main():
     data = Images(val=True)
     with trusted_load():
         lp, di = lpips.LPIPS(net="alex").to(dev), DISTS().to(dev)
-    q = {k: [] for k in ["PSNR", "SSIM", "MS-SSIM", "LPIPS", "DISTS"]}
+    q = {k: [] for k in ["PSNR", "SSIM", "MS-SSIM", "LPIPS", "DISTS", "Dồn cục (ô mạnh nhất / TB)"]}
     for i in range(0, min(96, len(data.f) // 8 * 8), 8):
         x = data.batch(8, dev, range(i, i + 8))
         msg = torch.randint(0, 2, (8, 64), device=dev).float()
@@ -92,6 +95,8 @@ def main():
         q["MS-SSIM"].append(float(ms_ssim(y, x, data_range=1, win_size=7)))
         q["LPIPS"].append(float(lp(y * 2 - 1, x * 2 - 1).mean()))
         q["DISTS"].append(float(di(y, x).mean()))
+        e = torch.nn.functional.avg_pool2d(((y - x) ** 2).mean(1, keepdim=True), 64)
+        q["Dồn cục (ô mạnh nhất / TB)"].append(float((e.amax((1, 2, 3)) / (e.mean((1, 2, 3)) + 1e-12)).mean()))
         if i == 0:
             for j in range(3):
                 save_img(x[j], R / f"img{j}_before.png"); save_img(y[j], R / f"img{j}_after.png")
@@ -177,6 +182,9 @@ def main():
     md += ["", "### Chất lượng âm thanh", "| Chỉ số | Giá trị |", "|---|---|"] + [f"| {k} | {v:.3f} |" for k, v in aq.items()]
     before = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None
     md += [""] + compare_table(before, after)
+    if before is None:  # đo mốc bị lỗi/thiếu: lấy lần đo này làm mốc cho các vòng sau
+        save_base(after, state["round"])
+        md += ["", f"Chưa có mốc cũ, nên vòng {state['round']} được lưu làm mốc; từ vòng sau sẽ có số so sánh."]
     if lost:
         md += ["", f"Không cập nhật best.pt: tụt quá ngưỡng ở {', '.join(lost)}."]
     for title, d in (("Độ bền âm thanh", aatt),):

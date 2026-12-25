@@ -81,6 +81,8 @@ def adapt(st, clean_acc, att_acc, quality):
         st["wq"] = min(20.0, st["wq"] * 1.08)
     elif quality == "surplus" or (quality == "ok" and clean_acc < 0.95):
         st["wq"] = max(0.1, st["wq"] * 0.93)
+    elif quality == "bad" and clean_acc < 0.9:  # đọc còn kém: nới loss chất lượng, tránh kẹt mãi
+        st["wq"] = max(0.1, st["wq"] * 0.97)
 
 def judge(psnr, ssim_v, lp, T):
     if psnr < T["img_psnr"] or ssim_v < T["img_ssim"] or lp > T["img_lpips"]:
@@ -146,7 +148,7 @@ def run_phase(kind, seconds, cfg, m, opt, st, data, dev, extra, save):
         pmsg = torch.from_numpy(K.encode("probe", 1)).to(dev)
         n_probe = min(32, len(val.f) // 8 * 8)
         pbatch = [val.batch(8, dev, range(i, i + 8)) for i in range(0, n_probe, 8)]
-        focus = ["h264_h265", "rotate_crop", "perspective", "screen"]
+        focus = ["h264_h265", "rotate_crop", "perspective", "tilt3d", "screen"]
         next_probe = st["step"] + cfg["curriculum"]["every"]
     while time.time() < end:
         x = data.batch(bs, dev)
@@ -183,6 +185,10 @@ def run_phase(kind, seconds, cfg, m, opt, st, data, dev, extra, save):
         else:
             z, used = bandit.apply(y, st["s"], atk)
             logits = dec(stft(z).abs()[:, None])
+        if kind == "img":  # chống dồn thuỷ vân vào một góc: cân năng lượng giữa các ô 4x4
+            e = F.avg_pool2d((res ** 2).mean(1, keepdim=True), 64)
+            e = e / (e.mean((2, 3), keepdim=True) + 1e-12)
+            extra_loss = extra_loss + (F.relu(0.6 - e).mean() + F.relu(e - 1.8).mean()) * 2
         bce = F.binary_cross_entropy_with_logits(logits, msg)
         # khởi động: bỏ hẳn loss chất lượng cho tới khi giải mã đọc được tin
         # warm: tăng dần loss chất lượng qua 2000 bước để encoder không tụt về 0

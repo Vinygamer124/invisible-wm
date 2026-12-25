@@ -3,7 +3,7 @@
 set -euo pipefail
 V=showcase/showcase.mp4
 T=$(mktemp -d)
-ffmpeg -v error -y -i "$V" -vf "setpts=0.5*PTS,fps=8,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" "$T/preview.gif"
+ffmpeg -v error -y -t 60 -i "$V" -vf "setpts=0.5*PTS,fps=8,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" "$T/preview.gif"
 
 gh release view showcase >/dev/null 2>&1 || gh release create showcase --title Showcase --notes "Video giới thiệu" --latest=false
 gh release upload showcase "$V" --clobber

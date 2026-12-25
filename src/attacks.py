@@ -23,6 +23,21 @@ def _warp(x, s, persp=False, ret=False):
     y = warp(x, th)
     return (y, th) if ret else y
 
+def _tilt3d(x, s, ret=False):
+    """Nghiêng 3D như công cụ Phối cảnh: xoay quanh trục dọc (yaw) và/hoặc trục ngang (pitch), tối đa 25 độ."""
+    B, f = x.shape[0], 2.0
+    th = torch.zeros(B, 3, 3, device=x.device)
+    for i in range(B):
+        mode = random.choice(["yaw", "pitch", "both"])
+        ang = lambda: random.choice([-1, 1]) * math.radians(U(8, 25)) * s
+        y, p = (ang() if mode != "pitch" else 0.0), (ang() if mode != "yaw" else 0.0)
+        z = U(0.85, 1.05)  # công cụ chỉnh ảnh thường cắt/thu lại một chút
+        Y = torch.tensor([[math.cos(y), 0, 0], [0, 1, 0], [-math.sin(y) / f, 0, 1]])
+        P = torch.tensor([[1, 0, 0], [0, math.cos(p), 0], [0, -math.sin(p) / f, 1]])
+        th[i] = (Y @ P @ torch.diag(torch.tensor([z, z, 1.0]))).to(x.device)
+    out = warp(x, th, random.choice(["zeros", "reflection"]))  # góc trống: đen hoặc tự lấp
+    return (out, th) if ret else out
+
 def _blur(x, s):
     sig = U(0.3, 0.3 + 1.7 * s)
     t = torch.arange(-3, 4, device=x.device).float()
@@ -115,7 +130,7 @@ def _codec_video(x, s):
     return ste(_dct_proxy(x, s), torch.from_numpy(y[:, :H0, :W0]).permute(0, 3, 1, 2).float().to(x.device) / 255)
 
 IMAGE_OPS = {
-    "rotate_crop": _warp, "perspective": lambda x, s: _warp(x, s, True), "blur": _blur,
+    "rotate_crop": _warp, "perspective": lambda x, s: _warp(x, s, True), "tilt3d": _tilt3d, "blur": _blur,
     "resize": _resize, "noise": _noise, "color": _color, "erase": _erase, "moire": _moire,
     "flip": lambda x, s: x.flip(-1) if random.random() < .5 * s else x,
     "median_sharp": lambda x, s: x + U(-1, 1.5) * s * (x - F.avg_pool2d(x, 3, 1, 1)),
@@ -245,6 +260,8 @@ class Bandit:
                     z = attacker(z, strength)
                 elif n in ("rotate_crop", "perspective"):
                     z, t = _warp(z, strength, n == "perspective", ret=True); T = T @ t
+                elif n == "tilt3d":
+                    z, t = _tilt3d(z, strength, ret=True); T = T @ t
                 elif n == "screen":
                     z, t = _screen(z, strength, ret=True); T = T @ t
                 elif n == "crop":

@@ -15,6 +15,7 @@ CORE = {
     "Chụp màn hình (chuỗi)": lambda x: A._codec_img(A._noise(A._moire(A._blur(A._warp(x, .25, True), .3), .5), .3), .5),
 }
 NEW = {n: (lambda f: lambda x: f(x, .7))(f) for n, f in IMAGE_NEW.items()}
+NEW["Nghiêng 3D (dọc/ngang)"] = lambda x: A._tilt3d(x, .8)
 # tên kiểu trong huấn luyện -> dòng trong CORE (dùng cho cổng chặn)
 PROBE_CORE = list(CORE)
 

@@ -66,6 +66,17 @@ def jpeg(im, q):
     b = io.BytesIO(); im.save(b, "JPEG", quality=q); b.seek(0)
     return Image.open(b).convert("RGB")
 
+def tilt(im, deg, vertical=False):
+    """Nghiêng phối cảnh thật (góc trống màu đen). vertical=True: ngả trước/sau."""
+    if vertical:
+        return tilt(im.transpose(Image.TRANSPOSE), deg).transpose(Image.TRANSPOSE)
+    w, h = im.size
+    c, k = np.cos(np.radians(deg)), np.sin(np.radians(deg)) / 2
+    N = np.array([[2 / w, 0, -1], [0, 2 / h, -1], [0, 0, 1]])
+    M = np.linalg.inv(N) @ np.array([[c, 0, 0], [0, 1, 0], [-k, 0, 1]]) @ N
+    M /= M[2, 2]
+    return im.transform((w, h), Image.PERSPECTIVE, tuple(M.ravel()[:8]), Image.BICUBIC)
+
 def image_attacks(im):
     w, h = im.size
     return [("Nén JPEG 50", jpeg(im, 50)),
@@ -73,7 +84,9 @@ def image_attacks(im):
             ("Tăng sáng 20%", im.point(lambda v: min(255, int(v * 1.2)))),
             ("Cắt 10% viền", im.crop((w // 20, h // 20, w - w // 20, h - h // 20))),
             ("Đen trắng", im.convert("L").convert("RGB")),
-            ("Xoay 90°", im.rotate(90, expand=True))]
+            ("Xoay 90°", im.rotate(90, expand=True)),
+            ("Nghiêng 3D ngang", tilt(im, 20)),
+            ("Nghiêng 3D dọc", tilt(im, 20, True))]
 
 def mp3(x16):
     with tempfile.TemporaryDirectory() as d:
@@ -85,7 +98,7 @@ def mp3(x16):
 def media(folder, exts):
     return sorted(p for p in Path(folder).glob("*") if p.suffix.lower() in exts and p.stem != "music")
 
-def get_images(folder, n=18):
+def get_images(folder, n=50):
     files = media(folder, wm.IMG)
     if len(files) < n:
         pool = sorted(Path("data/images").glob("*.jpg"))
@@ -95,7 +108,7 @@ def get_images(folder, n=18):
         im = Image.open(p).convert("RGB"); im.thumbnail((1600, 1600)); out.append(im)
     return out
 
-def get_videos(folder, images, n=2):
+def get_videos(folder, images, n=5):
     """Trả về [(nhãn, khung 960x540, âm thanh 48k stereo hoặc None)]."""
     out = []
     for p in media(folder, VID)[:n]:
@@ -106,24 +119,31 @@ def get_videos(folder, images, n=2):
         if any(s["codec_type"] == "audio" for s in wm.probe(str(p))):
             au = wm.load_audio(str(p), SR, 2)[:4 * SR]
         out.append((p.name, np.frombuffer(raw, np.uint8).reshape(-1, 540, 960, 3), au))
-    if not out:  # không có video: tạo từ ảnh và ghi rõ trên màn hình
-        base = cover(images[0], 1152, 648)
+    k = 0
+    while len(out) < n:  # thiếu video: tạo từ ảnh (mỗi video một ảnh, một kiểu lia máy) và ghi rõ trên màn hình
+        base = cover(images[(3 + 7 * k) % len(images)], 1152, 648)
         frames = []
         for i in range(4 * FPS):
             u = i / (4 * FPS)
-            x, y = int(192 * u), int(108 * u)
+            u = 1 - u if k % 2 else u
+            x, y = int(192 * u), int(108 * (u if k % 3 else 1 - u))
             frames.append(np.asarray(base.crop((x, y, x + 960, y + 540))))
-        out.append(("Video tạo từ ảnh tĩnh", np.stack(frames), None))
+        k += 1
+        out.append((f"Video {len(out) + 1} · tạo từ ảnh tĩnh", np.stack(frames), None))
     return out
 
-def get_audios(folder, n=3):
-    out = [(p.name, wm.load_audio(str(p), SR, 2)[:5 * SR]) for p in media(folder, wm.AUD)[:n]]
-    if not out:
-        for name, f in (("Giọng nói", "data/speech.npy"), ("Âm thanh môi trường", "data/other.npy")):
-            if Path(f).exists():
-                x = np.load(f, mmap_mode="r")[:5].reshape(-1).astype(np.float32) / 32768
-                y = wm.resample(x, 16000, SR)
-                out.append((name, np.stack([y, y], 1)))
+def get_audios(folder, n=10):
+    out = [(p.name, wm.load_audio(str(p), SR, 2)[:3 * SR]) for p in media(folder, wm.AUD)[:n]]
+    sources = [(name, np.load(f, mmap_mode="r")) for name, f in
+               (("Giọng nói", "data/speech.npy"), ("Âm thanh môi trường", "data/other.npy")) if Path(f).exists()]
+    k = 0
+    while sources and len(out) < n:
+        name, data = sources[k % len(sources)]
+        at = (k // len(sources) * 137) % max(1, len(data) - 3)
+        x = data[at:at + 3].reshape(-1).astype(np.float32) / 32768
+        y = wm.resample(x, 16000, SR)
+        out.append((f"{name} {k // len(sources) + 1}", np.stack([y, y], 1)))
+        k += 1
     return out
 
 # ---------- nhạc nền tự tổng hợp (không vướng bản quyền) ----------
@@ -186,32 +206,32 @@ def diff(a, b):
     return 4.5, draw, []
 
 def wall(items):
-    cells = [(cover(im, 270, 270), ok) for im, ok in items]
+    cells = [(cover(im, 170, 170), ok) for im, ok in items]
     good = sum(ok for _, ok in cells)
-    cols = 6
+    cols = 10
     rows = (len(cells) + cols - 1) // cols
     def draw(f, t):
         text(f, f"{len(cells)} ảnh. Đọc đúng {good}.", 80, 64, t, bold=True)
         for i, (im, ok) in enumerate(cells):
-            a = ease((t - .2 - i * .09) / .5)
-            cx, cy = 235 + 290 * (i % cols), 300 + 290 * (i // cols) - 145 * max(rows - 3, 0)
+            a = ease((t - .2 - i * .04) / .5)
+            cx, cy = 150 + 180 * (i % cols), 560 + 180 * (i // cols) - 90 * (rows - 1)
             paste(f, im, cx, cy, a, .85 + .15 * a, 20)
-            if t > 1.8 + i * .09:
-                d = ImageDraw.Draw(f); c = (cx + 100, cy + 100)
+            if t > 1.8 + i * .04:
+                d = ImageDraw.Draw(f); c = (cx + 58, cy + 58)
                 d.ellipse((c[0] - 24, c[1] - 24, c[0] + 24, c[1] + 24), fill=GREEN if ok else RED)
                 x, y = c
                 lines = [[(x - 11, y), (x - 3, y + 8), (x + 12, y - 8)]] if ok else [[(x - 8, y - 8), (x + 8, y + 8)], [(x - 8, y + 8), (x + 8, y - 8)]]
                 for pts in lines: d.line(pts, fill=BLACK, width=5, joint="curve")
-    return 5.5, draw, []
+    return 6.5, draw, []
 
 def attacks(rows):
-    ims = [(n, cover(im, 560, 320), ok) for n, im, ok in rows]
+    ims = [(n, cover(im, 420, 290), ok) for n, im, ok in rows]
     good = sum(r[2] for r in ims)
     def draw(f, t):
         text(f, "Thử phá.", 90, 76, t, bold=True)
         for i, (name, im, ok) in enumerate(ims):
             a = ease((t - .3 - i * .35) / .6)
-            cx, cy = 360 + 600 * (i % 3), 360 + 440 * (i // 3)
+            cx, cy = 285 + 450 * (i % 4), 340 + 440 * (i // 4)
             paste(f, im, cx, cy + 50 * (1 - a), a)
             text(f, name, cy + 192, 32, t, .5 + i * .35, x=cx)
             text(f, mark(ok)[0], cy + 232, 28, t, 1.2 + i * .35, mark(ok)[1], x=cx)
@@ -252,7 +272,7 @@ def audio_scene(name, orig, marked, results):
             x = 960 + int((i - (len(results) - 1) / 2) * 460)
             text(f, n, 890, 34, t, 2 * L + 1 + i * .4, x=x)
             text(f, mark(ok)[0], 940, 32, t, 2 * L + 1.3 + i * .4, mark(ok)[1], x=x)
-    return 2 * L + 4, draw, [(.5, orig), (.9 + L, marked)]
+    return 2 * L + 3.2, draw, [(.5, orig), (.9 + L, marked)]
 
 def numbers(stats):
     def draw(f, t):
@@ -264,6 +284,19 @@ def numbers(stats):
             text(f, label, 640, 36, t, .3 + i * .3, GREY, x=x)
         text(f, "Đo trực tiếp bằng model hiện tại, trên các mẫu trong video.", 960, 28, t, 1.5, GREY)
     return 5.0, draw, []
+
+def bento(cards):
+    """Bảng tóm tắt dạng ô như cuối video giới thiệu sản phẩm."""
+    def draw(f, t):
+        text(f, "Tất cả trong một.", 110, 76, t, bold=True)
+        for i, (big, small) in enumerate(cards):
+            a = ease((t - .3 - i * .15) / .6)
+            if a <= 0: continue
+            x, y = 110 + 575 * (i % 3), 220 + 390 * (i // 3) + 50 * (1 - a)
+            ImageDraw.Draw(f).rounded_rectangle((x, y, x + 550, y + 360), 40, fill=mix((29, 29, 31), a))
+            text(f, big, y + 150, 92, t, .3 + i * .15, BLUE, True, x + 275)
+            text(f, small, y + 260, 34, t, .4 + i * .15, GREY, x=x + 275)
+    return 6.0, draw, []
 
 # ---------- dựng ----------
 def build_scenes(M, key, uid, folder, strength=1.0):
@@ -277,12 +310,14 @@ def build_scenes(M, key, uid, folder, strength=1.0):
         marked.append(Image.fromarray(b)); oks.append(read_image(M, key, uid, b))
         psnr.append(10 * np.log10(255 ** 2 / max(np.mean((b.astype(np.float32) - a) ** 2), 1e-10)))
     S = [title(["Vô hình."], "Thuỷ vân cho ảnh, video và âm thanh.")]
-    for i in range(min(3, len(images))):
+    S.append(title(["Ảnh."], f"{len(images)} khung hình. Một chữ ký ẩn.", 2.5))
+    for i in range(min(6, len(images))):
         S.append(wipe(images[i], marked[i], psnr[i], "Giữ nguyên vẻ đẹp."))
     S.append(diff(images[0], marked[0]))
     S.append(wall(list(zip(marked, oks))))
     S.append(attacks([(n, im, read_image(M, key, uid, np.asarray(im))) for n, im in image_attacks(marked[0])]))
 
+    S.append(title(["Video."], "Từng khung hình đều mang dấu.", 2.5))
     v_ok = []
     for name, frames, sound in get_videos(folder, images):
         out = np.stack([wm.embed_frame(M, f, bits, strength) for f in frames])
@@ -297,6 +332,7 @@ def build_scenes(M, key, uid, folder, strength=1.0):
             sound = wm.embed_audio_array(M, sound, SR, bits, strength)
         S.append(video_scene(name, frames, out, ok, sound))
 
+    S.append(title(["Âm thanh."], "Nghe như cũ. Xác minh được.", 2.5))
     a_ok = []
     for name, x in get_audios(folder):
         y = wm.embed_audio_array(M, x, SR, bits, strength)
@@ -312,6 +348,9 @@ def build_scenes(M, key, uid, folder, strength=1.0):
     if a_ok: stats.append((sum(a_ok), len(a_ok), "âm thanh đọc đúng ID"))
     S.append(numbers(stats))
     S.append(numbers([(float(np.mean(psnr)), None, "PSNR ảnh trung bình")]))
+    S.append(bento([(f"{sum(oks)}/{len(oks)}", "ảnh đọc đúng"), (f"{sum(v_ok)}/{len(v_ok)}", "video đọc đúng"),
+                    (f"{sum(a_ok)}/{len(a_ok)}", "âm thanh đọc đúng"), (f"{np.mean(psnr):.1f} dB", "PSNR trung bình"),
+                    ("64 bit", "mỗi dấu ẩn"), ("1080p", "video giới thiệu")]))
     S.append(title(["Không thấy.", "Vẫn đọc được." if all(oks + v_ok + a_ok) else "Vẫn đang hoàn thiện."], dur=3.5))
     return S
 
