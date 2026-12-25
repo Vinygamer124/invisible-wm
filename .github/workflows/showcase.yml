@@ -1,0 +1,36 @@
+name: 3-showcase
+on:
+  workflow_dispatch:
+    inputs:
+      strength: { description: "Hệ số nhúng 0.25..3", default: "1.0" }
+permissions: { contents: write }
+jobs:
+  showcase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { GH_TOKEN: "${{ github.token }}", WM_KEY: "${{ secrets.WM_KEY }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-inter
+      - name: Cài thư viện
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Lấy checkpoint và dữ liệu
+        run: |
+          mkdir -p ckpt
+          gh release download checkpoint -p best.pt -D ckpt
+          gh release download data -p 'data.tar.part-*' -D /tmp/d
+          cat /tmp/d/data.tar.part-* | tar -xf -
+      - name: Xuất ONNX
+        run: python -m src.export
+      - name: Dựng video
+        run: python -m src.showcase --key "$WM_KEY" --strength "${{ inputs.strength }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: showcase, path: showcase/showcase.mp4 }
+      - name: Đăng lên Release
+        run: |
+          gh release view showcase >/dev/null 2>&1 || gh release create showcase --title Showcase --notes "Video giới thiệu" --latest=false
+          gh release upload showcase showcase/showcase.mp4 --clobber
