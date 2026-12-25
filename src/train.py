@@ -12,6 +12,7 @@ from . import attacks as A, bench, key as K
 CKPT, STATE = Path("ckpt/last.pt"), Path("state.json")
 
 VERSION = 2
+WQ_MAX = 5.0
 
 def load_state():
     s = json.loads(STATE.read_text()) if STATE.exists() else {
@@ -22,6 +23,8 @@ def load_state():
         s.update(version=VERSION, best=-1e9, stale=0, done=False, reason="")
     for k, v in (("stage", -1), ("op_s", {}), ("ref", {}), ("forge", 0.0)):
         s["img"].setdefault(k, v)
+    for k in ("img", "aud"):  # state cũ có thể đã đẩy wq quá cao
+        s[k]["wq"] = min(s[k]["wq"], WQ_MAX)
     return s
 
 def load_models(m, sd):
@@ -77,12 +80,14 @@ def adapt(st, clean_acc, att_acc, quality):
         st["s"] = min(1.0, st["s"] + 0.05)
     elif att_acc < 0.65:
         st["s"] = max(0.1 if clean_acc > 0.9 else 0.0, st["s"] - 0.02)
-    if quality == "bad" and clean_acc > 0.9:
-        st["wq"] = min(20.0, st["wq"] * 1.08)
-    elif quality == "surplus" or (quality == "ok" and clean_acc < 0.95):
+    # Ưu tiên đọc đúng: chỉ siết chất lượng khi còn dư độ chính xác.
+    # (bản cũ tăng wq hễ clean > 0.9 => mục tiêu LPIPS chưa đạt thì bit acc bị kéo về ~0.90)
+    if clean_acc < 0.95:
+        st["wq"] = max(0.1, st["wq"] * 0.9)
+    elif quality == "bad" and clean_acc > 0.975:
+        st["wq"] = min(WQ_MAX, st["wq"] * 1.05)
+    elif quality == "surplus":
         st["wq"] = max(0.1, st["wq"] * 0.93)
-    elif quality == "bad" and clean_acc < 0.9:  # đọc còn kém: nới loss chất lượng, tránh kẹt mãi
-        st["wq"] = max(0.1, st["wq"] * 0.97)
 
 def judge(psnr, ssim_v, lp, T):
     if psnr < T["img_psnr"] or ssim_v < T["img_ssim"] or lp > T["img_lpips"]:
