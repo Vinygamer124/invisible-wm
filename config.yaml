@@ -5,6 +5,8 @@ image:
   lr: 3.0e-4
   strength: 0.04         # biên độ nhúng tối đa
   n_train: 10000
+  mix_steps: 4000       # số bước chuyển dần sang mặt nạ/sắc độ mới
+  forge_weight: 0.5     # trọng số tối đa của loss chống chép thuỷ vân
 audio:
   sr: 16000
   batch: 32
@@ -23,3 +25,12 @@ targets:                 # đạt đủ thì dừng
 stop:
   patience: 10           # số vòng không tiến bộ (sau khi tấn công đã tối đa) thì dừng
   max_rounds: 150
+curriculum:
+  every: 500            # số bước ảnh giữa hai lần kiểm tra cổng chặn
+  max_drop: 0.03        # kiểu cũ không được tụt quá mức này
+  stages:               # mỗi đợt 2-3 kiểu; rot90/vflip không train vì wm.py đã thử đủ 8 hướng
+    - [motion_blur, gray, salt_pepper]
+    - [vignette, hue, channel_swap]
+    - [upscale_sharpen, overlay]
+    - [collage, lens]
+    - [small_crop]

@@ -24,15 +24,15 @@ class Models:
 def small(a):
     return (np.asarray(Image.fromarray(a).resize((256, 256), Image.BILINEAR), np.float32) / 255).transpose(2, 0, 1)[None]
 
-def embed_frame(M, a, bits):
+def embed_frame(M, a, bits, strength=1.0):
     res = M("image_encoder", image=small(a), bits=bits[None])[0]
     h, w = a.shape[:2]
     up = np.stack([np.asarray(Image.fromarray(c, "F").resize((w, h), Image.BICUBIC)) for c in res], -1)
-    return np.clip(a + up * 255 + 0.5, 0, 255).astype(np.uint8)
+    return np.clip(a + up * 255 * strength + 0.5, 0, 255).astype(np.uint8)
 
 def frame_logits(M, a, tta=False):
     x = small(a)
-    views = [x] + ([x[..., ::-1], np.rot90(x, 1, (2, 3)), np.rot90(x, 2, (2, 3)), np.rot90(x, 3, (2, 3))] if tta else [])
+    views = [np.rot90(b, k, (2, 3)) for b in (x, x[..., ::-1]) for k in range(4)] if tta else [x]
     return [M("image_decoder", image=np.ascontiguousarray(v))[0] for v in views]
 
 def ff(*a, **kw):
@@ -50,7 +50,7 @@ def resample(x, a, b):
     raw = ff("-f", "f32le", "-ar", str(a), "-ac", "1", "-i", "-", "-f", "f32le", "-ar", str(b), "-", input=x.astype(np.float32).tobytes())
     return np.frombuffer(raw, np.float32)
 
-def embed_audio_array(M, x, sr, bits):
+def embed_audio_array(M, x, sr, bits, strength=1.0):
     """x: (N, ch) ở sr gốc. Chỉ cộng phần dư 16 kHz nên giữ nguyên dải cao."""
     out = x.copy()
     mono = x.mean(1)
@@ -64,7 +64,7 @@ def embed_audio_array(M, x, sr, bits):
         res[s:s + SEG] = istft(S * g, SEG) - seg
     up = resample(res[:len(low)], 16000, sr)
     up = np.pad(up, (0, max(0, len(out) - len(up))))[:len(out)]
-    return np.clip(out + up[:, None], -1, 1)
+    return np.clip(out + up[:, None] * strength, -1, 1)
 
 def detect_audio_array(M, key, x16):
     best = None
@@ -84,13 +84,17 @@ def embed(M, a, bits):
     if ext in IMG:
         im = Image.open(src)
         alpha = im.convert("RGBA").getchannel("A") if "A" in im.mode else None
-        out = Image.fromarray(embed_frame(M, np.asarray(im.convert("RGB")), bits))
+        rgb = np.asarray(im.convert("RGB"))
+        res = embed_frame(M, rgb, bits, a.strength)
+        mse = np.mean((res.astype(np.float32) - rgb) ** 2)
+        print(f"PSNR = {10 * np.log10(255 ** 2 / max(mse, 1e-10)):.1f} dB")
+        out = Image.fromarray(res)
         if alpha and Path(dst).suffix.lower() in (".png", ".webp"): out.putalpha(alpha)
         out.save(dst, quality=95)
     elif ext in AUD:
         st = next(s for s in probe(src) if s["codec_type"] == "audio")
         sr, ch = int(st["sample_rate"]), int(st["channels"])
-        y = embed_audio_array(M, load_audio(src, sr, ch), sr, bits)
+        y = embed_audio_array(M, load_audio(src, sr, ch), sr, bits, a.strength)
         ff("-f", "f32le", "-ar", str(sr), "-ac", str(ch), "-i", "-", dst, input=y.astype(np.float32).tobytes())
     else:
         streams = probe(src)
@@ -107,14 +111,14 @@ def embed(M, a, bits):
             enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", fps,
                                     "-i", "-", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", silent], stdin=subprocess.PIPE)
             while len(buf := dec.stdout.read(w * h * 3)) == w * h * 3:
-                enc.stdin.write(embed_frame(M, np.frombuffer(buf, np.uint8).reshape(h, w, 3), bits).tobytes())
+                enc.stdin.write(embed_frame(M, np.frombuffer(buf, np.uint8).reshape(h, w, 3), bits, a.strength).tobytes())
             enc.stdin.close()
             if enc.wait() or dec.wait(): sys.exit("ffmpeg lỗi khi xử lý video")
             if au is None:
                 ff("-i", silent, "-c", "copy", dst)
             else:
                 sr, ch = int(au["sample_rate"]), int(au["channels"])
-                y = embed_audio_array(M, load_audio(src, sr, ch), sr, bits)
+                y = embed_audio_array(M, load_audio(src, sr, ch), sr, bits, a.strength)
                 wav = f"{tmp}/a.f32"; y.astype(np.float32).tofile(wav)
                 ff("-i", silent, "-f", "f32le", "-ar", str(sr), "-ac", str(ch), "-i", wav, "-map", "0:v", "-map", "1:a",
                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", dst)
@@ -131,7 +135,8 @@ def detect(M, a):
         if ext not in AUD and "video" in types:
             raw = ff("-i", src, "-vf", "fps=4,scale=256:256:flags=bilinear", "-frames:v", "120", "-f", "rawvideo", "-pix_fmt", "rgb24", "-")
             fr = np.frombuffer(raw, np.uint8).reshape(-1, 256, 256, 3)
-            found["hình"] = K.decode(a.key, np.mean([frame_logits(M, f)[0] for f in fr], 0))
+            per = np.mean([frame_logits(M, f, tta=True) for f in fr], 0)  # trung bình theo khung, từng hướng
+            found["hình"] = next((r for r in (K.decode(a.key, v) for v in per) if r), None)
         if "audio" in types:
             x = np.frombuffer(ff("-i", src, "-vn", "-t", "90", "-f", "f32le", "-ar", "16000", "-ac", "1", "-"), np.float32)
             found["âm thanh"] = detect_audio_array(M, a.key, x)
@@ -147,7 +152,10 @@ if __name__ == "__main__":
     ap.add_argument("--id", type=int, default=1, help="số 0..4294967295 được giấu trong file")
     ap.add_argument("--models", default="export")
     ap.add_argument("--precision", default="fp32", choices=["fp32", "fp16", "int8"])
+    ap.add_argument("--strength", type=float, default=1.0,
+                    help="hệ số nhúng 0.25..3 (mặc định 1). Cao = bền hơn nhưng dễ thấy hơn: PSNR giảm ~20*log10(strength) dB")
     a = ap.parse_args()
+    if not 0.25 <= a.strength <= 3: ap.error("--strength phải trong 0.25..3")
     if not a.key: a.key = input("Nhập key: ")
     if not 0 <= a.id < 2 ** 32: ap.error("--id ngoài phạm vi")
     M = Models(a.models, a.precision)

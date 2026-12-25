@@ -14,7 +14,14 @@ pip install numpy pillow onnxruntime     # cần thêm ffmpeg
 unzip model.zip -d export
 python wm.py embed  goc.mp4 da_nhung.mp4 --key "khoa-bi-mat-dai" --id 1234
 python wm.py detect da_nhung.mp4 --key "khoa-bi-mat-dai"
+# --strength 0.25..3 (mặc định 1): 1.5 => PSNR ảnh giảm ~3,5 dB, 0.7 => tăng ~3 dB
+python wm.py embed goc.png ra.png --key "khoa-bi-mat-dai" --id 1234 --strength 1.3
+python -m tests.smoke     # thử nhanh các hàm tấn công (cần torch + ffmpeg)
 ```
+
+## Train tiếp từ checkpoint cũ
+Chép đè mã mới, **giữ nguyên** `state.json` và Release `checkpoint` (nên tải một bản sao trước), rồi chạy **2-train**.
+Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 
 ## Giới hạn cần biết
 - Runner miễn phí của GitHub chỉ có CPU: train tới chất lượng cao có thể mất rất nhiều vòng hoặc không đạt. Nên dùng runner GPU self-hosted.

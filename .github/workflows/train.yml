@@ -2,7 +2,7 @@ name: 2-train
 on:
   workflow_dispatch:
     inputs:
-      minutes: { description: "Phút train mỗi vòng (10-320)", default: "90" }
+      minutes: { description: "Phút train mỗi vòng (10-300)", default: "90" }
       runner: { description: "ubuntu-latest hoặc self-hosted (GPU)", default: "ubuntu-latest" }
       auto_continue: { description: "Tự chạy vòng tiếp", type: boolean, default: true }
 permissions: { contents: write, actions: write }
@@ -33,10 +33,14 @@ jobs:
       - name: Kiểm tra đã xong chưa
         id: pre
         run: echo "done=$(python -c 'from src.train import load_state;print(load_state()["done"])')" >> "$GITHUB_OUTPUT"
+      - name: Đo mốc "trước" (một lần, không chặn train nếu lỗi)
+        if: steps.pre.outputs.done != 'True'
+        continue-on-error: true
+        run: python -m src.evaluate --baseline
       - name: Huấn luyện
         if: steps.pre.outputs.done != 'True'
         run: |
-          M=$(python -c "print(min(320,max(10,int('${{ inputs.minutes }}'))))")
+          M=$(python -c "print(min(300,max(10,int('${{ inputs.minutes }}'))))")
           python -m src.train --minutes "$M"
       - name: Đánh giá + báo cáo
         if: steps.pre.outputs.done != 'True'

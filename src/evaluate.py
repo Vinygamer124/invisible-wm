@@ -11,14 +11,60 @@ from .compat import trusted_load
 from DISTS_pytorch import DISTS
 from pesq import pesq
 from pystoi import stoi
-from . import attacks as A
+from . import attacks as A, key as K
 from . import holdout as H
-from .train import build, load_state, Images, Audio, embed_audio, stft, CKPT, STATE
+from . import bench
+from .train import build, load_models, load_state, Images, Audio, embed_audio, stft, CKPT, STATE
 
 R = Path("reports")
 
 def save_img(t, p):
     Image.fromarray((t.clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255).round().astype(np.uint8)).save(p)
+
+BASE = R / "before.json"
+
+def measure(m, data, dev, n=96):
+    """Chất lượng + từng tấn công trên tập val cố định."""
+    bits = torch.from_numpy(K.encode(H.KEY, H.UID)).to(dev).repeat(8, 1)
+    with trusted_load():
+        lp = lpips.LPIPS(net="alex").to(dev)
+    q, imgs = {"PSNR": [], "SSIM": [], "LPIPS": []}, []
+    for i in range(0, min(n, len(data.f) // 8 * 8), 8):
+        x = data.batch(8, dev, range(i, i + 8))
+        y = ((x + m["ie"](x, bits)).clamp(0, 1) * 255).round() / 255
+        imgs.append(y)
+        q["PSNR"].append(float((-10 * torch.log10(((y - x) ** 2).mean((1, 2, 3)) + 1e-10)).mean()))
+        q["SSIM"].append(float(ssim(y, x, data_range=1)))
+        q["LPIPS"].append(float(lp(y * 2 - 1, x * 2 - 1).mean()))
+    return {"quality": {k: float(np.mean(v)) for k, v in q.items()},
+            "attacks": bench.run(m["id"], imgs, bits, {**bench.CORE, **bench.NEW})}
+
+def compare_table(before, after):
+    md = ["### Trước / sau (cùng ảnh, cùng seed)", "| Chỉ số | Trước | Sau |", "|---|---|---|"]
+    md += [f"| {k} | {before['quality'][k] if before else float('nan'):.4f} | {v:.4f} |" for k, v in after["quality"].items()]
+    md += ["", "| Tấn công | Bit acc trước | Bit acc sau | Bit acc (chọn hướng) sau | Đọc đúng ID trước | Đọc đúng ID sau |", "|---|---|---|---|---|---|"]
+    for k, v in after["attacks"].items():
+        b = before["attacks"].get(k) if before else None
+        pct = lambda d, key: f"{d[key]:.1%}" if d else "chưa đo"
+        md.append(f"| {k}{' *(mới)*' if k in bench.NEW else ''} | {pct(b, 'bit')} | {v['bit']:.1%} | {v['bit_tta']:.1%} | {pct(b, 'id')} | {v['id']:.1%} |")
+    return md
+
+@torch.no_grad()
+def baseline():
+    """Đo checkpoint hiện có đúng như bản cũ, TRƯỚC khi train tiếp. Chỉ ghi một lần."""
+    if BASE.exists() or not CKPT.exists():
+        return
+    cfg = yaml.safe_load(open("config.yaml"))
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    m = build(cfg, dev)
+    ck = torch.load(CKPT, map_location=dev, weights_only=False)
+    if "mix" in ck["models"]["ie"]:
+        return  # đã train bằng bản mới, không còn là "trước"
+    load_models(m, ck["models"])
+    for v in m.values(): v.eval()
+    m["ie"].legacy = True
+    R.mkdir(exist_ok=True)
+    BASE.write_text(json.dumps(measure(m, Images(val=True), dev), indent=1, ensure_ascii=False), encoding="utf-8")
 
 @torch.no_grad()
 def main():
@@ -27,7 +73,8 @@ def main():
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     m = build(cfg, dev)
     c = torch.load(CKPT, map_location=dev, weights_only=False)
-    for k in m: m[k].load_state_dict(c["models"][k]); m[k].eval()
+    load_models(m, c["models"])
+    for v in m.values(): v.eval()
     R.mkdir(exist_ok=True)
     mean = lambda v: float(np.mean(v))
 
@@ -35,13 +82,7 @@ def main():
     data = Images(val=True)
     with trusted_load():
         lp, di = lpips.LPIPS(net="alex").to(dev), DISTS().to(dev)
-    names = {"Không tấn công": lambda x: x, "JPEG/WebP": lambda x: A._codec_img(x, .7),
-             "H264/H265": lambda x: A._codec_video(x, .7), "Xoay+crop": lambda x: A._warp(x, .5),
-             "Phối cảnh": lambda x: A._warp(x, .5, True), "Thu nhỏ": lambda x: A._resize(x, .8),
-             "Mờ": lambda x: A._blur(x, .7), "Nhiễu": lambda x: A._noise(x, .7),
-             "Màu": lambda x: A._color(x, .7), "Che vùng": lambda x: A._erase(x, .6),
-             "Chụp màn hình (chuỗi)": lambda x: A._codec_img(A._noise(A._moire(A._blur(A._warp(x, .25, True), .3), .5), .3), .5)}
-    q, att = {k: [] for k in ["PSNR", "SSIM", "MS-SSIM", "LPIPS", "DISTS"]}, {k: [] for k in names}
+    q = {k: [] for k in ["PSNR", "SSIM", "MS-SSIM", "LPIPS", "DISTS"]}
     for i in range(0, min(96, len(data.f) // 8 * 8), 8):
         x = data.batch(8, dev, range(i, i + 8))
         msg = torch.randint(0, 2, (8, 64), device=dev).float()
@@ -51,8 +92,6 @@ def main():
         q["MS-SSIM"].append(float(ms_ssim(y, x, data_range=1, win_size=7)))
         q["LPIPS"].append(float(lp(y * 2 - 1, x * 2 - 1).mean()))
         q["DISTS"].append(float(di(y, x).mean()))
-        for n, f in names.items():
-            att[n].append(float(((m["id"](f(y).clamp(0, 1)) > 0) == (msg > .5)).float().mean()))
         if i == 0:
             for j in range(3):
                 save_img(x[j], R / f"img{j}_before.png"); save_img(y[j], R / f"img{j}_after.png")
@@ -74,6 +113,7 @@ def main():
               "Nhiễu nền": lambda x: ops["noise"](x, .7), "Lọc + EQ": lambda x: ops["filter"](x, .6),
               "Đổi tốc độ": lambda x: ops["stretch"](x, .5), "Lệch thời điểm": lambda x: ops["shift"](x, .7),
               "Analog hole (giả lập)": lambda x: ops["noise"](ops["clip"](ops["filter"](ops["room"](x, .7), .5), .3), .4)}
+    T = cfg["targets"]
     aq, aatt = {k: [] for k in ["SNR", "SI-SDR", "LSD", "PESQ", "STOI"]}, {k: [] for k in anames}
     for b in range(8):
         x = ad.batch(16, dev)
@@ -103,17 +143,22 @@ def main():
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(R / "video_after.mp4"), "-i", str(R / "audio_after.wav"),
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", str(R / "video_av_after.mp4")], check=True)
 
-    q = {k: mean(v) for k, v in q.items()}; att = {k: mean(v) for k, v in att.items()}
+    q = {k: mean(v) for k, v in q.items()}
+    after = measure(m, data, dev)
+    att = {k: after["attacks"][k]["bit"] for k in bench.CORE}  # mục tiêu/điểm vẫn tính trên nhóm cũ
     aq = {k: mean(v) if v else float("nan") for k, v in aq.items()}; aatt = {k: mean(v) for k, v in aatt.items()}
-    T = cfg["targets"]
     checks = [q["PSNR"] >= T["img_psnr"], q["SSIM"] >= T["img_ssim"], q["LPIPS"] <= T["img_lpips"],
               min(att.values()) >= T["img_acc_attacked"], aq["SNR"] >= T["aud_snr"],
               aq["PESQ"] >= T["aud_pesq"], min(aatt.values()) >= T["aud_acc_attacked"]]
     score = mean(list(att.values())) + mean(list(aatt.values())) + min(q["PSNR"], 45) / 45 + min(aq["SNR"], 30) / 30
-    full = state["img"]["s"] >= 1 and state["aud"]["s"] >= 1
-    improved = score > state["best"] + 0.003
+    full = state["img"]["s"] >= 1 and state["aud"]["s"] >= 1 and state["img"]["stage"] >= len(cfg["curriculum"]["stages"]) - 1
+    prev = state.get("best_bench", {})
+    lost = [k for k, v in prev.items() if k in after["attacks"] and after["attacks"][k]["bit"] < v - cfg["curriculum"]["max_drop"]]
+    good = q["PSNR"] >= T["img_psnr"]
+    improved = score > state["best"] + 0.003 and not lost and good
     if improved or not Path("ckpt/best.pt").exists():
         state["best"] = max(score, state["best"]); state["stale"] = 0
+        state["best_bench"] = {k: v["bit"] for k, v in after["attacks"].items()}
         shutil.copy(CKPT, "ckpt/best.pt")
     elif full:
         state["stale"] += 1
@@ -130,7 +175,11 @@ def main():
           "BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.", "", "### Chất lượng ảnh", "| Chỉ số | Giá trị |", "|---|---|"]
     md += [f"| {k} | {v:.4f} |" for k, v in q.items()]
     md += ["", "### Chất lượng âm thanh", "| Chỉ số | Giá trị |", "|---|---|"] + [f"| {k} | {v:.3f} |" for k, v in aq.items()]
-    for title, d in (("Độ bền ảnh/khung video", att), ("Độ bền âm thanh", aatt)):
+    before = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None
+    md += [""] + compare_table(before, after)
+    if lost:
+        md += ["", f"Không cập nhật best.pt: tụt quá ngưỡng ở {', '.join(lost)}."]
+    for title, d in (("Độ bền âm thanh", aatt),):
         md += ["", f"### {title}", "| Tấn công | Bit Accuracy | BER |", "|---|---|---|"]
         md += [f"| {k} | {v:.1%} | {1 - v:.1%} |" for k, v in d.items()]
     md += [""] + H.report_image(m, data, dev)
@@ -146,4 +195,5 @@ def main():
     Path("README.md").write_text(readme.split(a)[0] + a + "\n" + "\n".join(md) + "\n" + b + readme.split(b)[1], encoding="utf-8")
 
 if __name__ == "__main__":
-    main()
+    import sys
+    baseline() if "--baseline" in sys.argv else main()

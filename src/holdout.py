@@ -35,12 +35,12 @@ def exact(logits):
     return out
 
 def views(dec, x):
-    """Giống wm.py detect: ảnh gốc, lật, xoay 90/180/270."""
-    v = [x, x.flip(-1)] + [torch.rot90(x, k, (2, 3)) for k in (1, 2, 3)]
-    return np.stack([dec(a.clamp(0, 1)).cpu().numpy() for a in v], 1)  # (B, 5, 64)
+    """Giống wm.py detect: 8 hướng (xoay 0/90/180/270, có/không lật ngang)."""
+    v = [torch.rot90(b, k, (2, 3)) for b in (x, x.flip(-1)) for k in range(4)]
+    return np.stack([dec(a.clamp(0, 1)).cpu().numpy() for a in v], 1)  # (B, 8, 64)
 
-def found(logits5):
-    return [any(exact(v)) for v in logits5]
+def found(logits8):
+    return [any(exact(v)) for v in logits8]
 
 def sd_vae(dev):
     from diffusers import AutoencoderKL

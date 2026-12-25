@@ -15,6 +15,10 @@ class ImageEncoder(nn.Module):
         self.u2 = block(c * 6, c * 2)
         self.u1 = block(c * 3, c)
         self.out = nn.Conv2d(c, 3, 3, 1, 1)
+        # mix: 0 = cách tạo phần dư của bản cũ, 1 = mặt nạ mới + giảm sắc độ. Tăng dần khi train (lưu trong checkpoint).
+        self.register_buffer("mix", torch.zeros(()))
+        self.psnr_lo, self.psnr_hi = 42.5, 44.5
+        self.legacy = False  # True: chạy y như bản cũ (để đo "trước")
 
     def forward(self, x, m):
         msg = self.msg(m * 2 - 1).view(-1, 8, 32, 32)
@@ -29,8 +33,52 @@ class ImageEncoder(nn.Module):
         g = x.mean(1, keepdim=True)
         mu = F.avg_pool2d(g, 7, 1, 3, count_include_pad=False)
         var = F.avg_pool2d(g * g, 7, 1, 3, count_include_pad=False) - mu * mu
-        jnd = 0.5 + torch.clamp(torch.sqrt(F.relu(var) + 1e-6) * 10, 0, 1)
-        return self.strength * torch.tanh(self.out(a)) * jnd  # residual
+        std = torch.sqrt(F.relu(var) + 1e-6)
+        jnd = 0.5 + torch.clamp(std * 10, 0, 1)
+        raw = self.strength * torch.tanh(self.out(a))
+        if self.legacy:
+            return raw * jnd
+        # mặt nạ mới: vùng phẳng nhúng nhẹ hơn (0.25), vùng chi tiết mạnh hơn (1.75); làm mượt để tránh viền
+        tex = F.avg_pool2d(torch.clamp((std - 0.01) * 14, 0, 1), 5, 1, 2, count_include_pad=False)
+        jnd = jnd + self.mix * (0.25 + 1.5 * tex - jnd)
+        res = raw * jnd
+        # đưa tín hiệu sang độ sáng: sắc độ bị 4:2:0 / ảnh xám / đổi hue phá, và gây ám màu
+        lum = (res * res.new_tensor([0.299, 0.587, 0.114]).view(1, 3, 1, 1)).sum(1, keepdim=True)
+        res = lum + (1 - 0.65 * self.mix) * (res - lum)
+        # giữ PSNR từng ảnh trong [psnr_lo, psnr_hi]
+        rms = torch.sqrt((res * res).mean((1, 2, 3), keepdim=True) + 1e-12)
+        want = torch.clamp(rms, 10 ** (-self.psnr_hi / 20), 10 ** (-self.psnr_lo / 20))
+        return res * (want / rms)
+
+class Aligner(nn.Module):
+    """Đoán phép biến đổi phối cảnh ngược (xoay/crop/nghiêng) rồi nắn ảnh trước khi giải mã.
+    Lớp cuối khởi tạo 0 => đồng nhất, nên checkpoint cũ cho kết quả y như trước."""
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(block(3, 16, 2), block(16, 32, 2), block(32, 64, 2), block(64, 64, 2),
+                                 nn.AvgPool2d(2), nn.Flatten(), nn.Linear(64 * 16, 128), nn.SiLU(), nn.Linear(128, 8))
+        nn.init.zeros_(self.net[-1].weight)
+        nn.init.zeros_(self.net[-1].bias)
+
+    def theta(self, x):
+        d = torch.tanh(self.net(F.avg_pool2d(x, 2) * 2 - 1))
+        d = d * d.new_tensor([.6, .6, .6, .6, .6, .6, .25, .25])
+        d = torch.cat([d, torch.zeros_like(d[:, :1])], 1).view(-1, 3, 3)
+        return d + torch.eye(3, device=x.device)
+
+    def forward(self, x):
+        th = self.theta(x)
+        return warp(x, th, "border"), th
+
+def warp(x, th, pad="reflection"):
+    """o(p) = x(th * p), toạ độ chuẩn hoá [-1, 1] (tâm điểm ảnh)."""
+    H, W = x.shape[-2:]
+    xs = (torch.arange(W, device=x.device, dtype=x.dtype) * 2 + 1) / W - 1
+    ys = (torch.arange(H, device=x.device, dtype=x.dtype) * 2 + 1) / H - 1
+    g = torch.stack([xs.repeat(H), ys.repeat_interleave(W), torch.ones_like(xs).repeat(H)], -1)
+    g = torch.matmul(g[None], th.transpose(1, 2))
+    g = g[..., :2] / g[..., 2:].clamp(min=0.2)
+    return F.grid_sample(x, g.reshape(-1, H, W, 2), padding_mode=pad, align_corners=False)
 
 class ImageDecoder(nn.Module):
     def __init__(self, nbits=64, c=48):
@@ -40,9 +88,12 @@ class ImageDecoder(nn.Module):
             block(c * 2, c * 3, 2), block(c * 3, c * 3), block(c * 3, c * 4, 2),
             block(c * 4, c * 4, 2), nn.AvgPool2d(2))
         self.head = nn.Sequential(nn.Flatten(), nn.Linear(c * 4 * 16, 512), nn.SiLU(), nn.Linear(512, nbits))
+        self.stn = Aligner()  # khai báo SAU CÙNG để thứ tự tham số cũ không đổi
 
-    def forward(self, x):
-        return self.head(self.net(x * 2 - 1))
+    def forward(self, x, with_theta=False):
+        x, th = self.stn(x)
+        out = self.head(self.net(x * 2 - 1))
+        return (out, th) if with_theta else out
 
 def norm_spec(mag):
     s = torch.log(mag + 1e-4)

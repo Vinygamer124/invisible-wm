@@ -4,13 +4,25 @@ from pathlib import Path
 import numpy as np, torch, onnx, onnxruntime as ort
 from onnxconverter_common import float16
 from onnxruntime.quantization import quantize_dynamic, QuantType
-from .train import build
+from .train import build, load_models
+
+def to_fp16(src, dst):
+    """Bộ chuyển của onnxconverter để sót các nút Cast->float32 bên trong đồ thị làm model không nạp được."""
+    g = float16.convert_float_to_float16(onnx.load(src), keep_io_types=True)
+    half = {v.name for v in g.graph.value_info if v.type.tensor_type.elem_type == onnx.TensorProto.FLOAT16}
+    for n in g.graph.node:
+        if n.op_type == "Cast" and half & set(n.output):  # khai báo float16 nhưng lại ép về float32
+            for a in n.attribute:
+                if a.name == "to" and a.i == onnx.TensorProto.FLOAT:
+                    a.i = onnx.TensorProto.FLOAT16
+    onnx.save(g, dst)
 
 def main():
     cfg = yaml.safe_load(open("config.yaml"))
     m = build(cfg, "cpu")
     c = torch.load("ckpt/best.pt", map_location="cpu", weights_only=False)
-    for k in m: m[k].load_state_dict(c["models"][k]); m[k].eval()
+    load_models(m, c["models"])
+    for v in m.values(): v.eval()
     out = Path("export"); shutil.rmtree(out, ignore_errors=True); out.mkdir()
     img, bits, mag = torch.rand(1, 3, 256, 256), torch.randint(0, 2, (1, 64)).float(), torch.rand(1, 1, 257, 126)
     specs = {"image_encoder": (m["ie"], (img, bits), ["image", "bits"]),
@@ -22,7 +34,7 @@ def main():
         base = out / f"{name}_fp32.onnx"
         torch.onnx.export(net, inp, str(base), input_names=names, output_names=["out"], opset_version=17,
                           dynamic_axes={n: {0: "b"} for n in names + ["out"]}, dynamo=False)
-        for tag, make in (("fp16", lambda f: onnx.save(float16.convert_float_to_float16(onnx.load(str(base)), keep_io_types=True), f)),
+        for tag, make in (("fp16", lambda f: to_fp16(str(base), f)),
                           ("int8", lambda f: quantize_dynamic(str(base), f, weight_type=QuantType.QUInt8))):
             try:
                 make(str(out / f"{name}_{tag}.onnx"))

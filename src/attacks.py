@@ -3,14 +3,15 @@ Bandit: phép nào làm sai nhiều thì được chọn nhiều hơn. Codec th�
 import io, random, subprocess, math
 import numpy as np, torch, torch.nn.functional as F
 from PIL import Image
+from .models import warp
 
 U = random.uniform
 def ste(x, y):
     return x + (y - x).detach()
 
 # ---------- ẢNH ----------
-def _warp(x, s, persp=False):
-    B, _, H, W = x.shape
+def _warp(x, s, persp=False, ret=False):
+    B = x.shape[0]
     th = torch.zeros(B, 3, 3, device=x.device)
     for i in range(B):
         a = U(-1, 1) * math.radians(30) * s
@@ -19,11 +20,8 @@ def _warp(x, s, persp=False):
              [math.sin(a) * z, math.cos(a) * z, U(-.15, .15) * s],
              [U(-.12, .12) * s if persp else 0, U(-.12, .12) * s if persp else 0, 1]]
         th[i] = torch.tensor(M)
-    ys, xs = torch.meshgrid(torch.linspace(-1, 1, H, device=x.device),
-                            torch.linspace(-1, 1, W, device=x.device), indexing="ij")
-    g = torch.stack([xs, ys, torch.ones_like(xs)], -1).view(1, -1, 3) @ th.transpose(1, 2)
-    g = (g[..., :2] / g[..., 2:]).view(B, H, W, 2)
-    return F.grid_sample(x, g, padding_mode="reflection", align_corners=False)
+    y = warp(x, th)
+    return (y, th) if ret else y
 
 def _blur(x, s):
     sig = U(0.3, 0.3 + 1.7 * s)
@@ -64,6 +62,34 @@ def _moire(x, s):
     a, f = U(0, math.pi), U(0.3, 2.5)
     return x + U(0, .06 * s) * torch.sin(f * (xs * math.cos(a) + ys * math.sin(a)))
 
+_QT = torch.tensor([[16, 11, 10, 16, 24, 40, 51, 61], [12, 12, 14, 19, 26, 58, 60, 55],
+                    [14, 13, 16, 24, 40, 57, 69, 56], [14, 17, 22, 29, 51, 87, 80, 62],
+                    [18, 22, 37, 56, 68, 109, 103, 77], [24, 35, 55, 64, 81, 104, 113, 92],
+                    [49, 64, 78, 87, 103, 121, 120, 101], [72, 92, 95, 98, 112, 100, 103, 99]]).float()
+_n = torch.arange(8).float()
+_D = torch.cos((2 * _n[None] + 1) * _n[:, None] * math.pi / 16) * 0.5
+_D[0] /= math.sqrt(2)
+
+def _dct_proxy(x, s):
+    """Xấp xỉ JPEG/H.264: YCbCr 4:2:0 + lượng tử hoá khối DCT 8x8 với làm tròn mềm."""
+    B, C, H, W = x.shape
+    q = U(15, 15 + 75 * max(s, 0.05))  # hệ số bước lượng tử, % bảng JPEG
+    M = x.new_tensor([[.299, .587, .114], [-.1687, -.3313, .5], [.5, -.4187, -.0813]])
+    t = F.pad(x, (0, (-W) % 16, 0, (-H) % 16), mode="replicate") * 255
+    t = torch.einsum("ij,bjhw->bihw", M, t)
+    D, Q = _D.to(x.device, x.dtype), (_QT.to(x.device, x.dtype) * q / 50).clamp(min=1)
+    def code(p):
+        b, c, h, w = p.shape
+        k = p.reshape(b, c, h // 8, 8, w // 8, 8).permute(0, 1, 2, 4, 3, 5)
+        k = D @ k @ D.T / Q
+        k = k - torch.sin(2 * math.pi * k) / (2 * math.pi)
+        k = D.T @ (k * Q) @ D
+        return k.permute(0, 1, 2, 4, 3, 5).reshape(b, c, h, w)
+    y = code(t[:, :1] - 128) + 128
+    uv = F.interpolate(code(F.avg_pool2d(t[:, 1:], 2)), scale_factor=2, mode="bilinear", align_corners=False)
+    out = torch.einsum("ij,bjhw->bihw", torch.linalg.inv(M), torch.cat([y, uv], 1)) / 255
+    return out[..., :H, :W]
+
 def _codec_img(x, s):
     out = []
     fmt = random.choice(["JPEG", "WEBP"])
@@ -72,11 +98,13 @@ def _codec_img(x, s):
         buf = io.BytesIO()
         Image.fromarray((im.permute(1, 2, 0).numpy() * 255).round().astype(np.uint8)).save(buf, fmt, quality=q)
         out.append(torch.from_numpy(np.array(Image.open(buf).convert("RGB"), np.float32) / 255).permute(2, 0, 1))
-    return ste(x, torch.stack(out).to(x.device))
+    return ste(_dct_proxy(x, s), torch.stack(out).to(x.device))
 
 def _codec_video(x, s):
-    B, _, H, W = x.shape
-    raw = (x.detach().clamp(0, 1).permute(0, 2, 3, 1).cpu().numpy() * 255).round().astype(np.uint8).tobytes()
+    B, _, H0, W0 = x.shape
+    xp = F.pad(x.detach(), (0, W0 % 2, 0, H0 % 2), mode="replicate")  # yuv420p cần cạnh chẵn
+    H, W = xp.shape[-2:]
+    raw = (xp.clamp(0, 1).permute(0, 2, 3, 1).cpu().numpy() * 255).round().astype(np.uint8).tobytes()
     enc = subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                           "-r", "25", "-i", "-", "-c:v", random.choice(["libx264", "libx265"]),
                           "-preset", "veryfast", "-crf", str(int(U(20, 20 + 18 * s))), "-pix_fmt", "yuv420p",
@@ -84,7 +112,7 @@ def _codec_video(x, s):
     dec = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          input=enc, capture_output=True, check=True).stdout
     y = np.frombuffer(dec, np.uint8)[:B * H * W * 3].reshape(B, H, W, 3).copy()
-    return ste(x, torch.from_numpy(y).permute(0, 3, 1, 2).float().to(x.device) / 255)
+    return ste(_dct_proxy(x, s), torch.from_numpy(y[:, :H0, :W0]).permute(0, 3, 1, 2).float().to(x.device) / 255)
 
 IMAGE_OPS = {
     "rotate_crop": _warp, "perspective": lambda x, s: _warp(x, s, True), "blur": _blur,
@@ -94,8 +122,9 @@ IMAGE_OPS = {
     "jpeg_webp": _codec_img, "h264_h265": _codec_video,
 }
 
-from .attacks_extra import IMAGE_EXTRA, AUDIO_EXTRA
+from .attacks_extra import IMAGE_EXTRA, AUDIO_EXTRA, IMAGE_NEW, _screen
 IMAGE_OPS.update(IMAGE_EXTRA)
+IMAGE_OPS["screen"] = _screen
 
 # ---------- ÂM THANH (B, L) ----------
 def _fir(x, ir):
@@ -180,7 +209,7 @@ class Bandit:
     def apply(self, x, strength, attacker):
         if strength <= 0:
             return x, []
-        names = list(self.err)
+        names = [n for n in self.err if n in self.ops or n == "learned"]
         w = [0.05 + self.err[n] for n in names]
         k = random.randint(1, 1 + int(round(3 * strength)))
         used = []
@@ -189,6 +218,47 @@ class Bandit:
             used.append(n)
         return x, used
 
+    def apply_groups(self, x, strength, attacker, op_s, focus, groups=4):
+        """Chia batch thành nhóm, mỗi nhóm một chuỗi tấn công riêng; nhóm đầu luôn lấy từ `focus`.
+        op_s: {tên kiểu mới: cường độ riêng}. Trả về (ảnh, [(tên, ber_slice)], theta, mask_theta)."""
+        B = len(x)
+        eye = torch.eye(3, device=x.device).repeat(B, 1, 1)
+        if strength <= 0:
+            return x, [], eye, torch.zeros(B, dtype=torch.bool, device=x.device)
+        for n in op_s:
+            self.err.setdefault(n, 0.25)
+        base = [n for n in self.err if n in IMAGE_OPS or n == "learned"]
+        pool = base + [n for n in op_s if op_s[n] > 0]
+        out, used, ths, ok = [], [], [], []
+        for gi, idx in enumerate(torch.arange(B).chunk(min(groups, B))):
+            z = x[idx]
+            T, known = eye[idx].clone(), True
+            names = []
+            if gi == 0 and focus:
+                names.append(random.choices(focus, [0.05 + self.err.get(n, .25) for n in focus])[0])
+                k = 1
+            else:
+                k = random.randint(1, 1 + int(round(2 * strength)))
+                names += random.choices(pool, [0.05 + self.err[n] for n in pool], k=k)
+            for n in names:
+                if n == "learned":
+                    z = attacker(z, strength)
+                elif n in ("rotate_crop", "perspective"):
+                    z, t = _warp(z, strength, n == "perspective", ret=True); T = T @ t
+                elif n == "screen":
+                    z, t = _screen(z, strength, ret=True); T = T @ t
+                elif n == "crop":
+                    z, t = IMAGE_OPS[n](z, strength, ret=True); T = T @ t
+                elif n in op_s:
+                    z = IMAGE_NEW[n](z, op_s[n])
+                    known &= n not in ("lens", "small_crop")
+                else:
+                    z = self.ops[n](z, strength)
+                    known &= n != "flip"
+            out.append(z); ths.append(T); ok += [known] * len(idx)
+            used.append((names, slice(int(idx[0]), int(idx[-1]) + 1)))
+        return torch.cat(out), used, torch.cat(ths), torch.tensor(ok, device=x.device)
+
     def update(self, used, ber):
         for n in used:
-            self.err[n] = 0.95 * self.err[n] + 0.05 * ber
+            self.err[n] = 0.95 * self.err.get(n, 0.25) + 0.05 * ber
