@@ -37,5 +37,105 @@ Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 - Repo public thì dataset, model trong Release cũng public. Kiểm tra giấy phép dataset trước khi dùng thương mại.
 
 <!--REPORT-->
-_Chưa có báo cáo. Sẽ tự cập nhật sau vòng train đầu tiên._
+## Báo cáo vòng 1 (2026-12-25 02:44 UTC)
+Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.00, âm thanh 0.00 · đạt 4/7 mục tiêu
+BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
+
+### Chất lượng ảnh
+| Chỉ số | Giá trị |
+|---|---|
+| PSNR | 42.4859 |
+| SSIM | 0.9971 |
+| MS-SSIM | 0.9985 |
+| LPIPS | 0.0015 |
+| DISTS | 0.0097 |
+
+### Chất lượng âm thanh
+| Chỉ số | Giá trị |
+|---|---|
+| SNR | 14.863 |
+| SI-SDR | 16.329 |
+| LSD | 1.588 |
+| PESQ | 4.496 |
+| STOI | 0.993 |
+
+### Trước / sau (cùng ảnh, cùng seed)
+| Chỉ số | Trước | Sau |
+|---|---|---|
+| PSNR | nan | 42.4850 |
+| SSIM | nan | 0.9971 |
+| LPIPS | nan | 0.0015 |
+
+| Tấn công | Bit acc trước | Bit acc sau | Bit acc (chọn hướng) sau | Đọc đúng ID trước | Đọc đúng ID sau |
+|---|---|---|---|---|---|
+| Không tấn công | chưa đo | 50.4% | 47.4% | chưa đo | 0.0% |
+| JPEG/WebP | chưa đo | 50.2% | 47.5% | chưa đo | 0.0% |
+| H264/H265 | chưa đo | 50.5% | 47.5% | chưa đo | 0.0% |
+| Xoay+crop | chưa đo | 49.7% | 48.6% | chưa đo | 0.0% |
+| Phối cảnh | chưa đo | 50.4% | 48.1% | chưa đo | 0.0% |
+| Thu nhỏ | chưa đo | 50.4% | 47.5% | chưa đo | 0.0% |
+| Mờ | chưa đo | 52.0% | 49.3% | chưa đo | 0.0% |
+| Nhiễu | chưa đo | 50.6% | 47.3% | chưa đo | 0.0% |
+| Màu | chưa đo | 49.9% | 47.4% | chưa đo | 0.0% |
+| Che vùng | chưa đo | 50.0% | 47.0% | chưa đo | 0.0% |
+| Chụp màn hình (chuỗi) | chưa đo | 50.8% | 48.2% | chưa đo | 0.0% |
+| motion_blur *(mới)* | chưa đo | 50.1% | 48.0% | chưa đo | 0.0% |
+| lens *(mới)* | chưa đo | 49.9% | 47.5% | chưa đo | 0.0% |
+| rot90 *(mới)* | chưa đo | 51.0% | 47.4% | chưa đo | 0.0% |
+| vflip *(mới)* | chưa đo | 50.6% | 47.4% | chưa đo | 0.0% |
+| gray *(mới)* | chưa đo | 50.5% | 47.2% | chưa đo | 0.0% |
+| hue *(mới)* | chưa đo | 50.7% | 47.5% | chưa đo | 0.0% |
+| channel_swap *(mới)* | chưa đo | 50.5% | 47.5% | chưa đo | 0.0% |
+| small_crop *(mới)* | chưa đo | 50.4% | 48.0% | chưa đo | 0.0% |
+| overlay *(mới)* | chưa đo | 47.4% | 45.7% | chưa đo | 0.0% |
+| collage *(mới)* | chưa đo | 50.5% | 47.7% | chưa đo | 0.0% |
+| salt_pepper *(mới)* | chưa đo | 50.4% | 47.8% | chưa đo | 0.0% |
+| vignette *(mới)* | chưa đo | 50.8% | 48.4% | chưa đo | 0.0% |
+| upscale_sharpen *(mới)* | chưa đo | 50.6% | 47.5% | chưa đo | 0.0% |
+
+### Độ bền âm thanh
+| Tấn công | Bit Accuracy | BER |
+|---|---|---|
+| Không tấn công | 63.9% | 36.1% |
+| MP3/AAC/Opus | 63.5% | 36.5% |
+| Nhiễu nền | 63.2% | 36.8% |
+| Lọc + EQ | 60.9% | 39.1% |
+| Đổi tốc độ | 63.6% | 36.4% |
+| Lệch thời điểm | 64.0% | 36.0% |
+| Analog hole (giả lập) | 60.2% | 39.8% |
+
+### Kiểm tra giữ lại: ảnh (không dùng khi train)
+| Tấn công | Đọc đúng ID | Bit Accuracy |
+|---|---|---|
+| Không tấn công | 0.0% | 50.4% |
+| Tái tạo SD-VAE | 0.0% | 50.3% |
+| Tái tạo SD-VAE 2 lần | 0.0% | 50.1% |
+| Attacker tự học | 0.0% | 50.5% |
+| PGD hộp trắng (eps 4/255) | 0.0% | 47.8% |
+
+Báo nhầm trên ảnh sạch: 0/9600 lượt (96 ảnh × 100 key).
+Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 0.0% thành công (càng thấp càng tốt).
+
+### Kiểm tra giữ lại: âm thanh (đoạn 1 giây)
+| Tấn công | Đọc đúng ID | Bit Accuracy |
+|---|---|---|
+| Không tấn công | 0.0% | 58.7% |
+| Dựng lại pha (Griffin-Lim) | 0.0% | 58.5% |
+| Attacker tự học | 0.0% | 58.8% |
+| PGD hộp trắng (eps 0.002) | 0.0% | 39.4% |
+
+### Bằng chứng
+| Trước | Sau | Sai khác ×20 |
+|---|---|---|
+| ![](reports/img0_before.png) | ![](reports/img0_after.png) | ![](reports/img0_diff_x20.png) |
+| ![](reports/img1_before.png) | ![](reports/img1_after.png) | ![](reports/img1_diff_x20.png) |
+| ![](reports/img2_before.png) | ![](reports/img2_after.png) | ![](reports/img2_diff_x20.png) |
+
+Phóng to 6 lần (trái: gốc, phải: đã nhúng)
+
+![](reports/img0_zoom.png)
+
+![](reports/spectrogram.png)
+
+[Audio trước](reports/audio_before.wav) · [Audio sau](reports/audio_after.wav) · [Video trước](reports/video_before.mp4) · [Video sau](reports/video_after.mp4) · [Video + âm thanh đã nhúng](reports/video_av_after.mp4)
 <!--/REPORT-->
