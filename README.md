@@ -44,94 +44,92 @@ Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 <!--/SHOWCASE-->
 
 <!--REPORT-->
-## Báo cáo vòng 3 (2026-12-25 06:51 UTC)
-Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.20, âm thanh 0.00 · đạt 3/7 mục tiêu
+## Báo cáo vòng 4 (2026-12-25 08:53 UTC)
+Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.30, âm thanh 0.00 · đạt 3/7 mục tiêu
 BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
 
 ### Chất lượng ảnh
 | Chỉ số | Giá trị |
 |---|---|
-| PSNR | 42.9578 |
-| SSIM | 0.9972 |
-| MS-SSIM | 0.9970 |
-| LPIPS | 0.0139 |
-| DISTS | 0.0282 |
+| PSNR | 43.3424 |
+| SSIM | 0.9975 |
+| MS-SSIM | 0.9973 |
+| LPIPS | 0.0132 |
+| DISTS | 0.0262 |
 
 ### Chất lượng âm thanh
 | Chỉ số | Giá trị |
 |---|---|
-| SNR | 16.870 |
-| SI-SDR | 17.639 |
-| LSD | 1.561 |
-| PESQ | 4.502 |
+| SNR | 16.868 |
+| SI-SDR | 17.486 |
+| LSD | 1.568 |
+| PESQ | 4.531 |
 | STOI | 0.986 |
 
 ### Trước / sau (cùng ảnh, cùng seed)
 | Chỉ số | Trước | Sau |
 |---|---|---|
-| PSNR | nan | 42.9365 |
-| SSIM | nan | 0.9973 |
-| LPIPS | nan | 0.0141 |
+| PSNR | nan | 43.2584 |
+| SSIM | nan | 0.9976 |
+| LPIPS | nan | 0.0134 |
 
 | Tấn công | Bit acc trước | Bit acc sau | Bit acc (chọn hướng) sau | Đọc đúng ID trước | Đọc đúng ID sau |
 |---|---|---|---|---|---|
-| Không tấn công | chưa đo | 91.9% | 89.9% | chưa đo | 9.4% |
-| JPEG/WebP | chưa đo | 88.7% | 84.4% | chưa đo | 8.3% |
-| H264/H265 | chưa đo | 78.1% | 69.9% | chưa đo | 0.0% |
-| Xoay+crop | chưa đo | 56.7% | 55.3% | chưa đo | 0.0% |
-| Phối cảnh | chưa đo | 56.8% | 54.7% | chưa đo | 0.0% |
-| Thu nhỏ | chưa đo | 91.9% | 90.0% | chưa đo | 11.5% |
-| Mờ | chưa đo | 91.8% | 89.8% | chưa đo | 8.3% |
-| Nhiễu | chưa đo | 90.1% | 87.6% | chưa đo | 6.2% |
-| Màu | chưa đo | 89.6% | 86.8% | chưa đo | 5.2% |
-| Che vùng | chưa đo | 90.5% | 88.3% | chưa đo | 6.2% |
-| Chụp màn hình (chuỗi) | chưa đo | 66.8% | 61.6% | chưa đo | 0.0% |
-| motion_blur *(mới)* | chưa đo | 92.3% | 89.7% | chưa đo | 11.5% |
-| lens *(mới)* | chưa đo | 67.3% | 66.7% | chưa đo | 1.0% |
-| rot90 *(mới)* | chưa đo | 52.5% | 89.9% | chưa đo | 9.4% |
-| vflip *(mới)* | chưa đo | 51.4% | 89.9% | chưa đo | 9.4% |
-| gray *(mới)* | chưa đo | 90.7% | 87.8% | chưa đo | 2.1% |
-| hue *(mới)* | chưa đo | 52.1% | 50.9% | chưa đo | 0.0% |
-| channel_swap *(mới)* | chưa đo | 44.1% | 51.9% | chưa đo | 0.0% |
-| small_crop *(mới)* | chưa đo | 53.1% | 53.8% | chưa đo | 0.0% |
-| overlay *(mới)* | chưa đo | 69.9% | 58.5% | chưa đo | 0.0% |
-| collage *(mới)* | chưa đo | 91.5% | 89.8% | chưa đo | 5.2% |
-| salt_pepper *(mới)* | chưa đo | 91.9% | 89.3% | chưa đo | 6.2% |
-| vignette *(mới)* | chưa đo | 91.3% | 89.4% | chưa đo | 4.2% |
-| upscale_sharpen *(mới)* | chưa đo | 91.9% | 89.9% | chưa đo | 8.3% |
-
-Không cập nhật best.pt: tụt quá ngưỡng ở channel_swap.
+| Không tấn công | chưa đo | 93.2% | 92.5% | chưa đo | 40.6% |
+| JPEG/WebP | chưa đo | 87.7% | 85.3% | chưa đo | 6.2% |
+| H264/H265 | chưa đo | 79.1% | 72.1% | chưa đo | 0.0% |
+| Xoay+crop | chưa đo | 57.6% | 55.0% | chưa đo | 0.0% |
+| Phối cảnh | chưa đo | 57.3% | 53.2% | chưa đo | 0.0% |
+| Thu nhỏ | chưa đo | 92.9% | 92.2% | chưa đo | 35.4% |
+| Mờ | chưa đo | 92.4% | 91.3% | chưa đo | 31.2% |
+| Nhiễu | chưa đo | 91.6% | 90.2% | chưa đo | 24.0% |
+| Màu | chưa đo | 90.4% | 88.1% | chưa đo | 24.0% |
+| Che vùng | chưa đo | 90.9% | 88.8% | chưa đo | 24.0% |
+| Chụp màn hình (chuỗi) | chưa đo | 68.2% | 63.0% | chưa đo | 0.0% |
+| motion_blur *(mới)* | chưa đo | 91.7% | 91.0% | chưa đo | 25.0% |
+| lens *(mới)* | chưa đo | 75.6% | 65.2% | chưa đo | 12.5% |
+| rot90 *(mới)* | chưa đo | 52.9% | 92.5% | chưa đo | 40.6% |
+| vflip *(mới)* | chưa đo | 52.4% | 92.5% | chưa đo | 40.6% |
+| gray *(mới)* | chưa đo | 90.6% | 89.5% | chưa đo | 21.9% |
+| hue *(mới)* | chưa đo | 53.5% | 57.4% | chưa đo | 2.1% |
+| channel_swap *(mới)* | chưa đo | 49.4% | 56.8% | chưa đo | 5.2% |
+| small_crop *(mới)* | chưa đo | 54.4% | 51.6% | chưa đo | 0.0% |
+| overlay *(mới)* | chưa đo | 72.2% | 68.5% | chưa đo | 1.0% |
+| collage *(mới)* | chưa đo | 92.4% | 91.1% | chưa đo | 31.2% |
+| salt_pepper *(mới)* | chưa đo | 93.0% | 92.3% | chưa đo | 38.5% |
+| vignette *(mới)* | chưa đo | 93.0% | 91.8% | chưa đo | 39.6% |
+| upscale_sharpen *(mới)* | chưa đo | 93.2% | 92.5% | chưa đo | 38.5% |
 
 ### Độ bền âm thanh
 | Tấn công | Bit Accuracy | BER |
 |---|---|---|
-| Không tấn công | 84.2% | 15.8% |
-| MP3/AAC/Opus | 83.2% | 16.8% |
-| Nhiễu nền | 81.1% | 18.9% |
-| Lọc + EQ | 83.7% | 16.3% |
-| Đổi tốc độ | 81.8% | 18.2% |
-| Lệch thời điểm | 83.6% | 16.4% |
-| Analog hole (giả lập) | 67.9% | 32.1% |
+| Không tấn công | 86.0% | 14.0% |
+| MP3/AAC/Opus | 85.0% | 15.0% |
+| Nhiễu nền | 82.8% | 17.2% |
+| Lọc + EQ | 85.8% | 14.2% |
+| Đổi tốc độ | 83.6% | 16.4% |
+| Lệch thời điểm | 85.5% | 14.5% |
+| Analog hole (giả lập) | 69.9% | 30.1% |
 
 ### Kiểm tra giữ lại: ảnh (không dùng khi train)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 9.4% | 91.9% |
-| Tái tạo SD-VAE | 1.0% | 79.2% |
-| Tái tạo SD-VAE 2 lần | 1.0% | 77.2% |
-| Attacker tự học | 5.2% | 91.7% |
-| PGD hộp trắng (eps 4/255) | 0.0% | 43.2% |
+| Không tấn công | 40.6% | 93.2% |
+| Tái tạo SD-VAE | 1.0% | 77.7% |
+| Tái tạo SD-VAE 2 lần | 1.0% | 76.4% |
+| Attacker tự học | 37.5% | 93.1% |
+| PGD hộp trắng (eps 4/255) | 0.0% | 31.7% |
 
 Báo nhầm trên ảnh sạch: 0/9600 lượt (96 ảnh × 100 key).
-Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 3.4% thành công (càng thấp càng tốt).
+Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 18.2% thành công (càng thấp càng tốt).
 
 ### Kiểm tra giữ lại: âm thanh (đoạn 1 giây)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 0.0% | 81.8% |
-| Dựng lại pha (Griffin-Lim) | 0.0% | 81.8% |
-| Attacker tự học | 0.0% | 81.7% |
-| PGD hộp trắng (eps 0.002) | 0.0% | 31.8% |
+| Không tấn công | 0.0% | 78.1% |
+| Dựng lại pha (Griffin-Lim) | 0.0% | 78.3% |
+| Attacker tự học | 0.0% | 78.1% |
+| PGD hộp trắng (eps 0.002) | 0.0% | 33.5% |
 
 ### Bằng chứng
 | Trước | Sau | Sai khác ×20 |
