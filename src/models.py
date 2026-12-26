@@ -7,26 +7,26 @@ class ImageEncoder(nn.Module):
     def __init__(self, nbits=64, c=32, strength=0.04):
         super().__init__()
         self.strength = strength
-        self.msg = nn.Linear(nbits, 8 * 32 * 32)
-        self.d1 = block(3 + 8, c)
+        # tin được lặp đều ở MỌI vị trí, để thuỷ vân không thể học cách dồn vào một góc cố định
+        self.d1 = block(3 + nbits, c)
         self.d2 = block(c, c * 2, 2)
         self.d3 = block(c * 2, c * 4, 2)
-        self.mid = block(c * 4 + 8, c * 4)
+        self.mid = block(c * 4 + nbits, c * 4)
         self.u2 = block(c * 6, c * 2)
         self.u1 = block(c * 3, c)
-        self.out = nn.Conv2d(c, 3, 3, 1, 1)
+        self.out = nn.Conv2d(c + nbits, 3, 3, 1, 1)
         # mix: 0 = cách tạo phần dư của bản cũ, 1 = mặt nạ mới + giảm sắc độ. Tăng dần khi train (lưu trong checkpoint).
         self.register_buffer("mix", torch.zeros(()))
         self.psnr_lo, self.psnr_hi = 42.5, 44.5
         self.legacy = False  # True: chạy y như bản cũ (để đo "trước")
 
     def forward(self, x, m):
-        msg = self.msg(m * 2 - 1).view(-1, 8, 32, 32)
+        spread = lambda ref: (m * 2 - 1)[:, :, None, None].expand(-1, -1, *ref.shape[-2:])
         up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
-        a = self.d1(torch.cat([x * 2 - 1, up(msg, x)], 1))
+        a = self.d1(torch.cat([x * 2 - 1, spread(x)], 1))
         b = self.d2(a)
         c = self.d3(b)
-        c = self.mid(torch.cat([c, up(msg, c)], 1))
+        c = self.mid(torch.cat([c, spread(c)], 1))
         b = self.u2(torch.cat([up(c, b), b], 1))
         a = self.u1(torch.cat([up(b, a), a], 1))
         # che giấu theo độ phức tạp cục bộ: vùng phẳng nhúng nhẹ, vùng chi tiết nhúng mạnh
@@ -35,7 +35,7 @@ class ImageEncoder(nn.Module):
         var = F.avg_pool2d(g * g, 7, 1, 3, count_include_pad=False) - mu * mu
         std = torch.sqrt(F.relu(var) + 1e-6)
         jnd = 0.5 + torch.clamp(std * 10, 0, 1)
-        raw = self.strength * torch.tanh(self.out(a))
+        raw = self.strength * torch.tanh(self.out(torch.cat([a, spread(a)], 1)))
         if self.legacy:
             return raw * jnd
         # mặt nạ mới: vùng phẳng nhúng nhẹ hơn (0.25), vùng chi tiết mạnh hơn (1.75); làm mượt để tránh viền
@@ -47,7 +47,10 @@ class ImageEncoder(nn.Module):
         res = lum + (1 - 0.65 * self.mix) * (res - lum)
         # giữ PSNR từng ảnh trong [psnr_lo, psnr_hi]
         rms = torch.sqrt((res * res).mean((1, 2, 3), keepdim=True) + 1e-12)
-        want = torch.clamp(rms, 10 ** (-self.psnr_hi / 20), 10 ** (-self.psnr_lo / 20))
+        # lúc mới train cho phép nhúng mạnh (30 dB) để học được, rồi siết dần theo mix
+        lo = 30 + (self.psnr_lo - 30) * self.mix
+        want = torch.clamp(rms, min=10 ** (-self.psnr_hi / 20))
+        want = torch.minimum(want, 10 ** (-lo / 20))
         return res * (want / rms)
 
 class Aligner(nn.Module):
@@ -86,13 +89,13 @@ class ImageDecoder(nn.Module):
         self.net = nn.Sequential(
             block(3, c, 2), block(c, c), block(c, c * 2, 2), block(c * 2, c * 2),
             block(c * 2, c * 3, 2), block(c * 3, c * 3), block(c * 3, c * 4, 2),
-            block(c * 4, c * 4, 2), nn.AvgPool2d(2))
-        self.head = nn.Sequential(nn.Flatten(), nn.Linear(c * 4 * 16, 512), nn.SiLU(), nn.Linear(512, nbits))
+            block(c * 4, c * 4, 2))
+        self.head = nn.Sequential(nn.Conv2d(c * 4, 512, 1), nn.SiLU(), nn.Conv2d(512, nbits, 1))
         self.stn = Aligner()  # khai báo SAU CÙNG để thứ tự tham số cũ không đổi
 
     def forward(self, x, with_theta=False):
         x, th = self.stn(x)
-        out = self.head(self.net(x * 2 - 1))
+        out = self.head(self.net(x * 2 - 1)).mean((2, 3))  # mọi vùng cùng bỏ phiếu
         return (out, th) if with_theta else out
 
 def norm_spec(mag):

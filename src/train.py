@@ -11,7 +11,7 @@ from . import attacks as A, bench, key as K
 
 CKPT, STATE = Path("ckpt/last.pt"), Path("state.json")
 
-VERSION = 2
+VERSION = 3
 WQ_MAX = 5.0
 
 def load_state():

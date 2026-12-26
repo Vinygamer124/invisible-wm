@@ -22,7 +22,8 @@ jobs:
       - name: Lấy checkpoint và dữ liệu
         run: |
           mkdir -p ckpt
-          gh release download checkpoint -p best.pt -D ckpt
+          gh release download checkpoint -p last.pt -D ckpt
+          cp ckpt/last.pt ckpt/best.pt  # video luôn dùng model mới nhất, khớp với báo cáo
           gh release download data -p 'data.tar.part-*' -D /tmp/d
           cat /tmp/d/data.tar.part-* | tar -xf -
       - name: Xuất ONNX
