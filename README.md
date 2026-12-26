@@ -47,99 +47,96 @@ Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 
 >>>>>>> branch 'main' of https://github.com/Vinygamer124/invisible-wm.git
 <!--REPORT-->
-<<<<<<< HEAD
-_Chưa có báo cáo. Sẽ tự cập nhật sau vòng train đầu tiên._
-=======
-## Báo cáo vòng 11 (2026-12-25 21:23 UTC)
-Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.35, âm thanh 0.00 · đạt 4/7 mục tiêu
+## Báo cáo vòng 12 (2026-12-26 03:54 UTC)
+Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.35, âm thanh 0.50 · đạt 3/7 mục tiêu
 BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
 
 ### Chất lượng ảnh
 | Chỉ số | Giá trị |
 |---|---|
-| PSNR | 44.3122 |
+| PSNR | 44.1817 |
 | SSIM | 0.9952 |
-| MS-SSIM | 0.9955 |
-| LPIPS | 0.0188 |
-| DISTS | 0.0425 |
-| Dồn cục (ô mạnh nhất / TB) | 2.0068 |
+| MS-SSIM | 0.9957 |
+| LPIPS | 0.0187 |
+| DISTS | 0.0431 |
+| Dồn cục (ô mạnh nhất / TB) | 1.8147 |
 
 ### Chất lượng âm thanh
 | Chỉ số | Giá trị |
 |---|---|
-| SNR | 25.570 |
-| SI-SDR | 25.629 |
-| LSD | 1.089 |
-| PESQ | 4.602 |
-| STOI | 0.996 |
+| SNR | 20.504 |
+| SI-SDR | 20.817 |
+| LSD | 1.346 |
+| PESQ | 4.571 |
+| STOI | 0.992 |
 
 ### Trước / sau (mốc vòng 6, cùng ảnh, cùng seed)
 | Chỉ số | Trước | Sau |
 |---|---|---|
-| PSNR | 43.6041 | 44.3185 |
+| PSNR | 43.6041 | 44.1931 |
 | SSIM | 0.9977 | 0.9952 |
-| LPIPS | 0.0126 | 0.0187 |
+| LPIPS | 0.0126 | 0.0182 |
 
 | Tấn công | Bit acc trước | Bit acc sau | Bit acc (chọn hướng) sau | Đọc đúng ID trước | Đọc đúng ID sau |
 |---|---|---|---|---|---|
-| Không tấn công | 96.7% | 92.0% | 92.0% | 76.0% | 28.1% |
-| JPEG/WebP | 90.5% | 84.4% | 83.3% | 20.8% | 9.4% |
-| H264/H265 | 79.1% | 67.6% | 60.9% | 3.1% | 2.1% |
-| Xoay+crop | 58.1% | 58.8% | 51.5% | 0.0% | 0.0% |
-| Phối cảnh | 59.5% | 59.9% | 53.3% | 0.0% | 1.0% |
-| Thu nhỏ | 96.8% | 91.8% | 91.8% | 74.0% | 28.1% |
-| Mờ | 96.2% | 91.8% | 91.8% | 70.8% | 29.2% |
-| Nhiễu | 94.5% | 88.0% | 88.0% | 49.0% | 9.4% |
-| Màu | 94.1% | 88.9% | 88.3% | 52.1% | 19.8% |
-| Che vùng | 94.8% | 89.9% | 89.5% | 56.2% | 16.7% |
-| Chụp màn hình (chuỗi) | 68.5% | 67.4% | 59.1% | 0.0% | 1.0% |
-| motion_blur *(mới)* | 96.0% | 92.2% | 92.2% | 62.5% | 28.1% |
-| lens *(mới)* | 72.2% | 70.5% | 63.8% | 12.5% | 5.2% |
-| rot90 *(mới)* | 51.1% | 48.8% | 92.0% | 76.0% | 28.1% |
-| vflip *(mới)* | 51.5% | 48.2% | 92.0% | 76.0% | 28.1% |
-| gray *(mới)* | 95.0% | 91.2% | 91.2% | 55.2% | 31.2% |
-| hue *(mới)* | 60.8% | 60.5% | 60.3% | 2.1% | 1.0% |
-| channel_swap *(mới)* | 52.4% | 56.0% | 55.7% | 10.4% | 4.2% |
-| small_crop *(mới)* | 57.1% | 54.1% | 52.9% | 0.0% | 0.0% |
-| overlay *(mới)* | 75.7% | 78.3% | 77.8% | 2.1% | 0.0% |
-| collage *(mới)* | 96.3% | 91.6% | 91.6% | 68.8% | 24.0% |
-| salt_pepper *(mới)* | 96.5% | 91.6% | 91.6% | 72.9% | 24.0% |
-| vignette *(mới)* | 96.5% | 92.0% | 92.0% | 72.9% | 25.0% |
-| upscale_sharpen *(mới)* | 96.7% | 91.8% | 91.8% | 75.0% | 26.0% |
-| Nghiêng 3D (dọc/ngang) *(mới)* | 62.5% | 64.7% | 56.0% | 0.0% | 0.0% |
+| Không tấn công | 96.7% | 95.9% | 95.9% | 76.0% | 70.8% |
+| JPEG/WebP | 90.5% | 86.8% | 84.1% | 20.8% | 14.6% |
+| H264/H265 | 79.1% | 70.2% | 64.5% | 3.1% | 2.1% |
+| Xoay+crop | 58.1% | 63.2% | 52.8% | 0.0% | 0.0% |
+| Phối cảnh | 59.5% | 62.7% | 53.8% | 0.0% | 0.0% |
+| Thu nhỏ | 96.8% | 96.0% | 96.0% | 74.0% | 71.9% |
+| Mờ | 96.2% | 95.9% | 95.9% | 70.8% | 70.8% |
+| Nhiễu | 94.5% | 92.3% | 92.3% | 49.0% | 33.3% |
+| Màu | 94.1% | 93.0% | 92.7% | 52.1% | 52.1% |
+| Che vùng | 94.8% | 94.1% | 93.7% | 56.2% | 50.0% |
+| Chụp màn hình (chuỗi) | 68.5% | 70.4% | 59.5% | 0.0% | 0.0% |
+| motion_blur *(mới)* | 96.0% | 94.6% | 94.6% | 62.5% | 56.2% |
+| lens *(mới)* | 72.2% | 79.4% | 72.7% | 12.5% | 17.7% |
+| rot90 *(mới)* | 51.1% | 51.7% | 95.9% | 76.0% | 70.8% |
+| vflip *(mới)* | 51.5% | 48.3% | 95.9% | 76.0% | 70.8% |
+| gray *(mới)* | 95.0% | 94.1% | 94.1% | 55.2% | 54.2% |
+| hue *(mới)* | 60.8% | 62.1% | 60.0% | 2.1% | 3.1% |
+| channel_swap *(mới)* | 52.4% | 57.9% | 56.7% | 10.4% | 10.4% |
+| small_crop *(mới)* | 57.1% | 56.6% | 54.2% | 0.0% | 0.0% |
+| overlay *(mới)* | 75.7% | 86.0% | 85.9% | 2.1% | 7.3% |
+| collage *(mới)* | 96.3% | 95.4% | 95.4% | 68.8% | 63.5% |
+| salt_pepper *(mới)* | 96.5% | 95.8% | 95.8% | 72.9% | 66.7% |
+| vignette *(mới)* | 96.5% | 95.8% | 95.8% | 72.9% | 70.8% |
+| upscale_sharpen *(mới)* | 96.7% | 95.9% | 95.9% | 75.0% | 70.8% |
+| Nghiêng 3D (dọc/ngang) *(mới)* | 62.5% | 71.9% | 59.7% | 0.0% | 1.0% |
 
-Không cập nhật best.pt: tụt quá ngưỡng ở JPEG/WebP, H264/H265, Nhiễu, lens, rot90, vflip.
+Không cập nhật best.pt: tụt quá ngưỡng ở H264/H265, vflip.
 
 ### Độ bền âm thanh
 | Tấn công | Bit Accuracy | BER |
 |---|---|---|
-| Không tấn công | 93.5% | 6.5% |
-| MP3/AAC/Opus | 92.1% | 7.9% |
-| Nhiễu nền | 88.4% | 11.6% |
-| Lọc + EQ | 93.5% | 6.5% |
-| Đổi tốc độ | 89.0% | 11.0% |
-| Lệch thời điểm | 93.2% | 6.8% |
-| Analog hole (giả lập) | 68.4% | 31.6% |
+| Không tấn công | 94.9% | 5.1% |
+| MP3/AAC/Opus | 93.9% | 6.1% |
+| Nhiễu nền | 91.4% | 8.6% |
+| Lọc + EQ | 94.8% | 5.2% |
+| Đổi tốc độ | 90.7% | 9.3% |
+| Lệch thời điểm | 94.8% | 5.2% |
+| Analog hole (giả lập) | 74.8% | 25.2% |
 
 ### Kiểm tra giữ lại: ảnh (không dùng khi train)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 28.1% | 92.0% |
-| Tái tạo SD-VAE | 0.0% | 68.3% |
-| Tái tạo SD-VAE 2 lần | 0.0% | 66.4% |
-| Attacker tự học | 0.0% | 82.3% |
-| PGD hộp trắng (eps 4/255) | 0.0% | 23.1% |
+| Không tấn công | 70.8% | 95.9% |
+| Tái tạo SD-VAE | 2.1% | 70.7% |
+| Tái tạo SD-VAE 2 lần | 1.0% | 69.2% |
+| Attacker tự học | 5.2% | 84.0% |
+| PGD hộp trắng (eps 4/255) | 0.0% | 22.0% |
 
 Báo nhầm trên ảnh sạch: 0/9600 lượt (96 ảnh × 100 key).
-Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 11.4% thành công (càng thấp càng tốt).
+Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 37.5% thành công (càng thấp càng tốt).
 
 ### Kiểm tra giữ lại: âm thanh (đoạn 1 giây)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 79.7% | 95.8% |
-| Dựng lại pha (Griffin-Lim) | 67.2% | 95.0% |
-| Attacker tự học | 84.4% | 95.8% |
-| PGD hộp trắng (eps 0.002) | 0.0% | 29.7% |
+| Không tấn công | 89.1% | 96.5% |
+| Dựng lại pha (Griffin-Lim) | 82.8% | 96.5% |
+| Attacker tự học | 89.1% | 96.5% |
+| PGD hộp trắng (eps 0.002) | 0.0% | 32.6% |
 
 ### Bằng chứng
 | Trước | Sau | Sai khác ×20 |
@@ -155,5 +152,4 @@ Phóng to 6 lần (trái: gốc, phải: đã nhúng)
 ![](reports/spectrogram.png)
 
 [Audio trước](reports/audio_before.wav) · [Audio sau](reports/audio_after.wav) · [Video trước](reports/video_before.mp4) · [Video sau](reports/video_after.mp4) · [Video + âm thanh đã nhúng](reports/video_av_after.mp4)
->>>>>>> branch 'main' of https://github.com/Vinygamer124/invisible-wm.git
 <!--/REPORT-->
