@@ -47,83 +47,83 @@ Vòng đầu sẽ đo mốc "trước" vào `reports/before.json`.
 
 >>>>>>> branch 'main' of https://github.com/Vinygamer124/invisible-wm.git
 <!--REPORT-->
-## Báo cáo vòng 5 (2026-12-27 17:09 UTC)
+## Báo cáo vòng 6 (2026-12-27 22:36 UTC)
 Trạng thái: **đang huấn luyện** · cường độ tấn công ảnh 0.00, âm thanh 1.00 · đạt 1/7 mục tiêu
 BER = 1 − Bit Accuracy. 50% nghĩa là đoán mò.
 
 ### Chất lượng ảnh
 | Chỉ số | Giá trị |
 |---|---|
-| PSNR | 31.9930 |
-| SSIM | 0.9714 |
-| MS-SSIM | 0.9817 |
-| LPIPS | 0.0684 |
-| DISTS | 0.1080 |
-| Dồn cục (ô mạnh nhất / TB) | 1.2753 |
+| PSNR | 32.1177 |
+| SSIM | 0.9722 |
+| MS-SSIM | 0.9836 |
+| LPIPS | 0.0585 |
+| DISTS | 0.0982 |
+| Dồn cục (ô mạnh nhất / TB) | 1.2845 |
 
 ### Chất lượng âm thanh
 | Chỉ số | Giá trị |
 |---|---|
-| SNR | 18.270 |
-| SI-SDR | 18.362 |
-| LSD | 1.509 |
-| PESQ | 4.546 |
+| SNR | 18.141 |
+| SI-SDR | 18.452 |
+| LSD | 1.521 |
+| PESQ | 4.544 |
 | STOI | 0.988 |
 
 ### Trước / sau (mốc vòng 1, cùng ảnh, cùng seed)
 | Chỉ số | Trước | Sau |
 |---|---|---|
-| PSNR | 30.6628 | 32.0762 |
-| SSIM | 0.9828 | 0.9709 |
-| LPIPS | 0.0187 | 0.0737 |
+| PSNR | 30.6628 | 32.4082 |
+| SSIM | 0.9828 | 0.9721 |
+| LPIPS | 0.0187 | 0.0576 |
 
 | Tấn công | Bit acc trước | Bit acc sau | Bit acc (chọn hướng) sau | Đọc đúng ID trước | Đọc đúng ID sau |
 |---|---|---|---|---|---|
-| Không tấn công | 46.7% | 49.6% | 50.9% | 0.0% | 0.0% |
-| JPEG/WebP | 46.7% | 49.6% | 50.8% | 0.0% | 0.0% |
-| H264/H265 | 46.7% | 49.7% | 50.9% | 0.0% | 0.0% |
-| Xoay+crop | 46.8% | 49.3% | 50.6% | 0.0% | 0.0% |
-| Phối cảnh | 46.9% | 49.3% | 50.5% | 0.0% | 0.0% |
-| Thu nhỏ | 46.7% | 49.6% | 50.9% | 0.0% | 0.0% |
-| Mờ | 46.5% | 49.6% | 50.8% | 0.0% | 0.0% |
-| Nhiễu | 46.7% | 49.6% | 50.8% | 0.0% | 0.0% |
-| Màu | 47.0% | 49.6% | 50.7% | 0.0% | 0.0% |
-| Che vùng | 46.7% | 49.5% | 50.6% | 0.0% | 0.0% |
-| Chụp màn hình (chuỗi) | 46.3% | 49.4% | 50.6% | 0.0% | 0.0% |
-| motion_blur *(mới)* | 46.7% | 49.5% | 50.7% | 0.0% | 0.0% |
-| lens *(mới)* | 46.7% | 49.4% | 50.7% | 0.0% | 0.0% |
-| rot90 *(mới)* | 46.5% | 50.0% | 50.9% | 0.0% | 0.0% |
-| vflip *(mới)* | 46.6% | 49.8% | 50.9% | 0.0% | 0.0% |
-| gray *(mới)* | 46.7% | 49.6% | 50.8% | 0.0% | 0.0% |
-| hue *(mới)* | 46.7% | 49.1% | 50.2% | 0.0% | 0.0% |
-| channel_swap *(mới)* | 46.7% | 49.5% | 50.9% | 0.0% | 0.0% |
-| small_crop *(mới)* | 46.6% | 49.5% | 50.5% | 0.0% | 0.0% |
-| overlay *(mới)* | 46.9% | 49.4% | 50.3% | 0.0% | 0.0% |
-| collage *(mới)* | 46.8% | 49.4% | 50.4% | 0.0% | 0.0% |
-| salt_pepper *(mới)* | 46.9% | 49.6% | 50.7% | 0.0% | 0.0% |
-| vignette *(mới)* | 46.3% | 48.5% | 49.5% | 0.0% | 0.0% |
-| upscale_sharpen *(mới)* | 46.6% | 49.6% | 50.8% | 0.0% | 0.0% |
-| Nghiêng 3D (dọc/ngang) *(mới)* | 46.7% | 49.5% | 50.7% | 0.0% | 0.0% |
+| Không tấn công | 46.7% | 52.1% | 50.8% | 0.0% | 0.0% |
+| JPEG/WebP | 46.7% | 52.1% | 50.8% | 0.0% | 0.0% |
+| H264/H265 | 46.7% | 52.0% | 50.9% | 0.0% | 0.0% |
+| Xoay+crop | 46.8% | 52.1% | 50.8% | 0.0% | 0.0% |
+| Phối cảnh | 46.9% | 52.3% | 50.6% | 0.0% | 0.0% |
+| Thu nhỏ | 46.7% | 52.1% | 50.8% | 0.0% | 0.0% |
+| Mờ | 46.5% | 52.2% | 50.8% | 0.0% | 0.0% |
+| Nhiễu | 46.7% | 52.0% | 50.9% | 0.0% | 0.0% |
+| Màu | 47.0% | 52.2% | 50.7% | 0.0% | 0.0% |
+| Che vùng | 46.7% | 52.1% | 51.1% | 0.0% | 0.0% |
+| Chụp màn hình (chuỗi) | 46.3% | 52.4% | 50.9% | 0.0% | 0.0% |
+| motion_blur *(mới)* | 46.7% | 52.1% | 50.8% | 0.0% | 0.0% |
+| lens *(mới)* | 46.7% | 52.0% | 50.7% | 0.0% | 0.0% |
+| rot90 *(mới)* | 46.5% | 51.9% | 50.8% | 0.0% | 0.0% |
+| vflip *(mới)* | 46.6% | 52.1% | 50.8% | 0.0% | 0.0% |
+| gray *(mới)* | 46.7% | 52.3% | 50.8% | 0.0% | 0.0% |
+| hue *(mới)* | 46.7% | 52.3% | 50.9% | 0.0% | 0.0% |
+| channel_swap *(mới)* | 46.7% | 52.2% | 50.8% | 0.0% | 0.0% |
+| small_crop *(mới)* | 46.6% | 52.7% | 51.1% | 0.0% | 0.0% |
+| overlay *(mới)* | 46.9% | 52.0% | 51.0% | 0.0% | 0.0% |
+| collage *(mới)* | 46.8% | 52.2% | 51.3% | 0.0% | 0.0% |
+| salt_pepper *(mới)* | 46.9% | 52.1% | 50.8% | 0.0% | 0.0% |
+| vignette *(mới)* | 46.3% | 52.8% | 52.1% | 0.0% | 0.0% |
+| upscale_sharpen *(mới)* | 46.6% | 52.1% | 50.8% | 0.0% | 0.0% |
+| Nghiêng 3D (dọc/ngang) *(mới)* | 46.7% | 52.6% | 51.0% | 0.0% | 0.0% |
 
 ### Độ bền âm thanh
 | Tấn công | Bit Accuracy | BER |
 |---|---|---|
-| Không tấn công | 94.8% | 5.2% |
-| MP3/AAC/Opus | 93.9% | 6.1% |
-| Nhiễu nền | 92.2% | 7.8% |
-| Lọc + EQ | 94.9% | 5.1% |
-| Đổi tốc độ | 91.3% | 8.7% |
-| Lệch thời điểm | 94.6% | 5.4% |
-| Analog hole (giả lập) | 76.7% | 23.3% |
+| Không tấn công | 95.1% | 4.9% |
+| MP3/AAC/Opus | 94.5% | 5.5% |
+| Nhiễu nền | 92.4% | 7.6% |
+| Lọc + EQ | 95.1% | 4.9% |
+| Đổi tốc độ | 91.5% | 8.5% |
+| Lệch thời điểm | 94.5% | 5.5% |
+| Analog hole (giả lập) | 77.8% | 22.2% |
 
 ### Kiểm tra giữ lại: ảnh (không dùng khi train)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 0.0% | 49.6% |
-| Tái tạo SD-VAE | 0.0% | 49.6% |
-| Tái tạo SD-VAE 2 lần | 0.0% | 49.6% |
-| Attacker tự học | 0.0% | 49.6% |
-| PGD hộp trắng (eps 4/255) | 0.0% | 48.8% |
+| Không tấn công | 0.0% | 52.1% |
+| Tái tạo SD-VAE | 0.0% | 52.1% |
+| Tái tạo SD-VAE 2 lần | 0.0% | 52.1% |
+| Attacker tự học | 0.0% | 52.1% |
+| PGD hộp trắng (eps 4/255) | 0.0% | 52.6% |
 
 Báo nhầm trên ảnh sạch: 0/9600 lượt (96 ảnh × 100 key).
 Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 0.0% thành công (càng thấp càng tốt).
@@ -131,10 +131,10 @@ Giả mạo bằng cách chép thuỷ vân sang ảnh khác: 0.0% thành công (
 ### Kiểm tra giữ lại: âm thanh (đoạn 1 giây)
 | Tấn công | Đọc đúng ID | Bit Accuracy |
 |---|---|---|
-| Không tấn công | 70.3% | 94.9% |
-| Dựng lại pha (Griffin-Lim) | 68.8% | 94.7% |
-| Attacker tự học | 68.8% | 94.9% |
-| PGD hộp trắng (eps 0.002) | 0.0% | 31.1% |
+| Không tấn công | 82.8% | 96.3% |
+| Dựng lại pha (Griffin-Lim) | 73.4% | 95.8% |
+| Attacker tự học | 84.4% | 96.3% |
+| PGD hộp trắng (eps 0.002) | 0.0% | 31.2% |
 
 ### Bằng chứng
 | Trước | Sau | Sai khác ×20 |
