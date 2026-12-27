@@ -1,5 +1,5 @@
 {
- "round": 1,
+ "round": 2,
  "done": false,
  "reason": "",
  "best": 2.4931937999596903,
@@ -8,7 +8,7 @@
  "img": {
   "s": 0.0,
   "wq": 0.2,
-  "step": 1530,
+  "step": 4278,
   "bandit": {
    "rotate_crop": 0.25,
    "perspective": 0.25,
@@ -38,8 +38,8 @@
  },
  "aud": {
   "s": 0.0,
-  "wq": 0.2,
-  "step": 2248,
+  "wq": 0.11809800000000004,
+  "step": 6327,
   "bandit": {
    "gain": 0.25,
    "noise": 0.25,
@@ -56,7 +56,9 @@
    "mask": 0.25,
    "echo": 0.25,
    "learned": 0.25
-  }
+  },
+  "warm": true,
+  "ramp": 0.2430000000000002
  },
  "best_bench": {
   "Kh\u00f4ng t\u1ea5n c\u00f4ng": 0.4666341145833333,
