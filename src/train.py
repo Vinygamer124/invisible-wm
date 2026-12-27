@@ -210,6 +210,10 @@ def run_phase(kind, seconds, cfg, m, opt, st, data, dev, extra, save):
         main_opt.step()
         if kind == "img":
             opt["stn"].step(); opt["stn"].zero_grad(set_to_none=True)
+            if not st.get("warm"):  # chưa đọc được ảnh sạch: giữ bộ nắn ảnh ở đồng nhất (không nắn)
+                with torch.no_grad():
+                    dec.stn.net[-1].weight.zero_()
+                    dec.stn.net[-1].bias.zero_()
             if st.get("warm"):
                 enc.mix.fill_(min(1.0, enc.mix.item() + 1 / cfg["image"]["mix_steps"]))
         names = [n for u in used for n in u[0]] if kind == "img" else used
