@@ -15,6 +15,9 @@ class ImageEncoder(nn.Module):
         self.u2 = block(c * 6, c * 2)
         self.u1 = block(c * 3, c)
         self.out = nn.Conv2d(c + nbits, 3, 3, 1, 1)
+        # sóng mang: mỗi bit một hoạ tiết 32x32 học được, lát kín ảnh (vùng nào cũng mang đủ tin).
+        # Tin lặp dạng hằng số ở trên chỉ tạo ra lệch màu đều, bộ giải mã không đọc được.
+        self.carrier = nn.Parameter(torch.randn(nbits, 3, 32, 32) * 0.15)
         # mix: 0 = cách tạo phần dư của bản cũ, 1 = mặt nạ mới + giảm sắc độ. Tăng dần khi train (lưu trong checkpoint).
         self.register_buffer("mix", torch.zeros(()))
         self.psnr_lo, self.psnr_hi = 42.5, 44.5
@@ -35,7 +38,10 @@ class ImageEncoder(nn.Module):
         var = F.avg_pool2d(g * g, 7, 1, 3, count_include_pad=False) - mu * mu
         std = torch.sqrt(F.relu(var) + 1e-6)
         jnd = 0.5 + torch.clamp(std * 10, 0, 1)
-        raw = self.strength * torch.tanh(self.out(torch.cat([a, spread(a)], 1)))
+        H, W = x.shape[-2:]
+        tile = torch.einsum("bn,nchw->bchw", m * 2 - 1, self.carrier)
+        tile = tile.repeat(1, 1, (H + 31) // 32, (W + 31) // 32)[..., :H, :W]
+        raw = self.strength * torch.tanh(self.out(torch.cat([a, spread(a)], 1)) + tile)
         if self.legacy:
             return raw * jnd
         # mặt nạ mới: vùng phẳng nhúng nhẹ hơn (0.25), vùng chi tiết mạnh hơn (1.75); làm mượt để tránh viền
