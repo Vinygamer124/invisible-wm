@@ -12,6 +12,8 @@ from . import attacks as A, bench, key as K
 CKPT, STATE = Path("ckpt/last.pt"), Path("state.json")
 
 VERSION = 3
+IMG_GEN = 2  # tăng số này = bỏ toàn bộ phần ảnh và train lại; âm thanh giữ nguyên
+IMG_MODELS, IMG_OPTS = ("ie", "id", "iatk"), ("img", "stn", "img_atk")
 WQ_MAX = 5.0
 
 def load_state():
@@ -21,6 +23,11 @@ def load_state():
         "aud": {"s": 0.0, "wq": 0.2, "step": 0, "bandit": {}}}
     if s.get("version", 1) < VERSION:  # state của bản cũ: điểm số đổi cách tính, mở lại việc train
         s.update(version=VERSION, best=-1e9, stale=0, done=False, reason="")
+    if s.get("img_gen", 1) < IMG_GEN:
+        s["img"] = {"s": 0.0, "wq": 0.2, "step": 0, "bandit": {}}
+        s.update(img_gen=IMG_GEN, best=-1e9, stale=0, done=False, reason="")
+        s.pop("best_bench", None)
+        s.pop("best_key", None)
     for k, v in (("stage", -1), ("op_s", {}), ("ref", {}), ("forge", 0.0)):
         s["img"].setdefault(k, v)
     for k in ("img", "aud"):  # state cũ có thể đã đẩy wq quá cao
@@ -268,6 +275,32 @@ def run_phase(kind, seconds, cfg, m, opt, st, data, dev, extra, save):
             st["bandit"] = bandit.err; save(); last_save = time.time()
     st["bandit"] = bandit.err
 
+def overfit_test(cfg, data, dev, max_steps=1500, goal=0.9):
+    """1 batch ảnh cố định, tin ngẫu nhiên mỗi bước, không tấn công. Không học được thì dừng ngay.
+    Dùng model tạm, không đụng vào model thật. Tin phải đổi liên tục để bộ giải mã không học vẹt theo ảnh."""
+    m = build(cfg, dev)
+    enc, dec = m["ie"], m["id"]
+    opt = torch.optim.AdamW(list(enc.parameters()) + list(dec.net.parameters()) + list(dec.head.parameters()), cfg["image"]["lr"])
+    x = data.batch(8, dev)
+    acc = 0.0
+    for step in range(1, max_steps + 1):
+        msg = torch.randint(0, 2, (len(x), cfg["nbits"]), device=dev).float()
+        y = (x + enc(x, msg)).clamp(0, 1)
+        y = y + ((y * 255).round() / 255 - y).detach()
+        logits = dec(y)  # STN khởi tạo đồng nhất và không được cập nhật
+        loss = F.binary_cross_entropy_with_logits(logits, msg)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(list(enc.parameters()) + list(dec.parameters()), 1.0)
+        opt.step()
+        acc = 0.9 * acc + 0.1 * ((logits > 0) == (msg > 0.5)).float().mean().item()
+        if step % 50 == 0:
+            print(f"overfit step={step} loss={loss.item():.4f} acc={acc:.3f}", flush=True)
+        if acc > goal:
+            print(f"overfit ĐẠT sau {step} bước", flush=True)
+            return
+    raise SystemExit(f"overfit THẤT BẠI: acc={acc:.3f} sau {max_steps} bước. Lỗi ở code/kiến trúc, không train tiếp.")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--minutes", type=float, default=90)
@@ -284,20 +317,29 @@ def main():
            "img_atk": torch.optim.Adam(par("iatk"), 1e-4), "aud_atk": torch.optim.Adam(par("aatk"), 1e-4)}
     if CKPT.exists():
         c = torch.load(CKPT, map_location=dev, weights_only=False)
+        reset = c.get("img_gen", 1) < IMG_GEN
+        if reset:  # giữ trọng số ảnh mới khởi tạo, chỉ nạp âm thanh
+            for k in IMG_MODELS:
+                c["models"][k] = m[k].state_dict()
+            Path("ckpt/best.pt").unlink(missing_ok=True)
+            print("Đặt lại phần ảnh, giữ phần âm thanh", flush=True)
         load_models(m, c["models"])
         for k in opt:
-            if k in c["opt"]:
+            if k in c["opt"] and not (reset and k in IMG_OPTS):
                 opt[k].load_state_dict(c["opt"][k])
     elif state["round"] > 0:
         raise SystemExit("state.json báo đã train nhưng thiếu checkpoint: dừng để không mất tiến độ")
     CKPT.parent.mkdir(exist_ok=True)
     def save():
-        torch.save({"models": {k: v.state_dict() for k, v in m.items()},
+        torch.save({"img_gen": IMG_GEN, "models": {k: v.state_dict() for k, v in m.items()},
                     "opt": {k: v.state_dict() for k, v in opt.items()}}, CKPT)
         STATE.write_text(json.dumps(state, indent=1))
     noise, rir = np.load("data/noise.npy"), np.load("data/rir.npy")
     with trusted_load():
         perc = lpips.LPIPS(net="alex").to(dev).eval().requires_grad_(False)
+    if not state["img"].get("overfit_ok"):
+        overfit_test(cfg, Images(), dev)
+        state["img"]["overfit_ok"] = True
     half = args.minutes * 30
     run_phase("img", half, cfg, m, opt, state["img"], Images(), dev, perc, save)
     run_phase("aud", half, cfg, m, opt, state["aud"], Audio(), dev, AudioBank(noise, rir), save)

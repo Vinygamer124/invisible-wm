@@ -159,10 +159,13 @@ def main():
     full = state["img"]["s"] >= 1 and state["aud"]["s"] >= 1 and state["img"]["stage"] >= len(cfg["curriculum"]["stages"]) - 1
     prev = state.get("best_bench", {})
     lost = [k for k, v in prev.items() if k in after["attacks"] and after["attacks"][k]["bit"] < v - cfg["curriculum"]["max_drop"]]
-    good = q["PSNR"] >= T["img_psnr"]
-    improved = score > state["best"] + 0.003 and not lost and good
+    # ưu tiên: đọc đúng ảnh -> đọc đúng âm thanh -> chất lượng (so lần lượt từng mục)
+    rank = [round(mean(list(att.values())), 2), round(mean(list(aatt.values())), 2),
+            min(q["PSNR"], 45) / 45 + min(aq["SNR"], 30) / 30]
+    improved = rank > state.get("best_key", [-1, -1, -1]) and not lost
     if improved or not Path("ckpt/best.pt").exists():
         state["best"] = max(score, state["best"]); state["stale"] = 0
+        state["best_key"] = rank
         state["best_bench"] = {k: v["bit"] for k, v in after["attacks"].items()}
         shutil.copy(CKPT, "ckpt/best.pt")
     elif full:
